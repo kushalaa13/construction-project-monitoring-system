@@ -15,11 +15,30 @@ from werkzeug.security import (
     check_password_hash
 )
 
-import config
 import os
 import uuid
-import re
-from datetime import datetime
+
+# config.py is kept out of GitHub because it may contain local secrets.
+# Railway provides the database values through environment variables.
+try:
+    import config
+except ImportError:
+    class config:
+        SECRET_KEY = os.getenv(
+            "SECRET_KEY",
+            "sri-sai-builders-production-key"
+        )
+        UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
+        MAX_CONTENT_LENGTH = int(
+            os.getenv("MAX_CONTENT_LENGTH", str(16 * 1024 * 1024))
+        )
+        MYSQL_HOST = os.getenv("MYSQLHOST", "localhost")
+        MYSQL_USER = os.getenv("MYSQLUSER", "root")
+        MYSQL_PASSWORD = os.getenv("MYSQLPASSWORD", "")
+        MYSQL_DATABASE = os.getenv(
+            "MYSQLDATABASE",
+            "construction_monitoring"
+        )
 
 try:
     from utils.notifications import generate_all_notifications
@@ -50,44 +69,6 @@ ALLOWED_WORK_PHOTO_EXTENSIONS = {
 }
 
 MAX_WORK_PHOTOS_PER_PROGRESS = 5
-
-# ============================================================
-# DATE INPUT NORMALIZATION
-# ============================================================
-# HTML <input type="date"> normally sends YYYY-MM-DD.
-# This helper also protects the application from accidental
-# values such as 20226-10-15 (extra year digit).
-def normalize_date_input(value):
-    if value is None:
-        return None
-
-    value = str(value).strip()
-
-    if not value:
-        return None
-
-    # Correct accidental 5-digit year values.
-    # Example: 20226-10-15 -> 2026-10-15
-    # The previous version kept the last four digits and turned
-    # 20226 into 0226. Remove the extra digit instead.
-    match = re.fullmatch(r"(\d{5})-(\d{1,2})-(\d{1,2})", value)
-    if match:
-        year, month, day = match.groups()
-
-        if year.startswith("20"):
-            year = year[:2] + year[3:]
-        else:
-            year = year[:4]
-
-        value = f"{year}-{int(month):02d}-{int(day):02d}"
-
-    # Validate/normalize all supported date strings.
-    try:
-        parsed = datetime.strptime(value, "%Y-%m-%d")
-        return parsed.strftime("%Y-%m-%d")
-    except ValueError:
-        return None
-
 
 
 def is_allowed_work_photo(filename):
@@ -122,26 +103,6 @@ def get_db_connection():
         password=config.MYSQL_PASSWORD,
         database=config.MYSQL_DATABASE
     )
-
-
-# ============================================================
-# CLIENT PROJECT ACCESS CONTROL
-# ============================================================
-# Returns only projects linked to the logged-in Client through
-# the flats table. This prevents Clients from seeing unrelated
-# projects such as CMRIT.
-def client_has_project_access(cursor, client_id, project_id):
-    cursor.execute(
-        """
-        SELECT 1
-        FROM flats
-        WHERE client_id = %s
-          AND project_id = %s
-        LIMIT 1
-        """,
-        (client_id, project_id)
-    )
-    return cursor.fetchone() is not None
 
 
 # ============================================================
@@ -407,15 +368,6 @@ def dashboard():
 
         cursor.execute(
             """
-            SELECT COUNT(*) AS total_milestones
-            FROM milestones
-            """
-        )
-
-        total_milestones = cursor.fetchone()["total_milestones"]
-
-        cursor.execute(
-            """
             SELECT COUNT(*) AS active_projects
             FROM projects
             WHERE status = 'ONGOING'
@@ -528,23 +480,7 @@ def dashboard():
                 p.status,
                 p.start_date,
                 p.end_date,
-                c.full_name AS client_name,
-                COALESCE(
-                    (
-                        SELECT AVG(m.completion_percentage)
-                        FROM milestones m
-                        WHERE m.project_id = p.project_id
-                    ),
-                    0
-                ) AS progress,
-                COALESCE(
-                    (
-                        SELECT AVG(dp.completion_percentage)
-                        FROM daily_progress dp
-                        WHERE dp.project_id = p.project_id
-                    ),
-                    0
-                ) AS daily_progress
+                c.full_name AS client_name
             FROM projects p
             LEFT JOIN users c
                 ON p.client_id = c.user_id
@@ -553,19 +489,6 @@ def dashboard():
         )
 
         projects_list = cursor.fetchall()
-
-        # Project-wise progress used by dashboard progress cards/charts.
-        # Milestone completion is the primary project progress value,
-        # matching the Projects page and Reports page.
-        project_progress_labels = [
-            row["project_name"]
-            for row in projects_list
-        ]
-
-        project_progress_values = [
-            round(float(row["progress"] or 0), 1)
-            for row in projects_list
-        ]
 
         cursor.execute(
             """
@@ -718,7 +641,6 @@ def dashboard():
             "dashboard/admin.html",
             total_projects=total_projects,
             total_users=total_users,
-            total_milestones=total_milestones,
             active_projects=active_projects,
             notification_count=notification_count,
             recent_notifications=recent_notifications,
@@ -775,41 +697,6 @@ def dashboard():
         ongoing_projects = cursor.fetchone()[
             "ongoing_projects"
         ]
-
-        # Dashboard summary counts. These are separate from the
-        # limited lists used later on the dashboard, so the cards
-        # always show the real totals.
-        cursor.execute(
-            """
-            SELECT COUNT(*) AS total_milestones
-            FROM milestones
-            """
-        )
-        total_milestones = cursor.fetchone()["total_milestones"] or 0
-
-        cursor.execute(
-            """
-            SELECT COUNT(*) AS total_materials
-            FROM materials
-            """
-        )
-        total_materials = cursor.fetchone()["total_materials"] or 0
-
-        cursor.execute(
-            """
-            SELECT COUNT(*) AS total_workers
-            FROM workers
-            """
-        )
-        total_workers = cursor.fetchone()["total_workers"] or 0
-
-        cursor.execute(
-            """
-            SELECT COUNT(*) AS labour_records
-            FROM workers
-            """
-        )
-        labour_records = cursor.fetchone()["labour_records"] or 0
 
         cursor.execute(
             """
@@ -1075,15 +962,6 @@ def dashboard():
             "dashboard/manager.html",
             total_projects=total_projects,
             ongoing_projects=ongoing_projects,
-            active_projects=ongoing_projects,
-            total_milestones=total_milestones,
-            milestones_count=total_milestones,
-            total_materials=total_materials,
-            materials_count=total_materials,
-            total_workers=total_workers,
-            total_labour=total_workers,
-            labour_count=total_workers,
-            labour_records=labour_records,
             total_budget=total_budget,
             total_expenses=total_expenses,
             remaining_budget=remaining_budget,
@@ -1100,9 +978,7 @@ def dashboard():
             project_status_data=project_status_data,
             budget_utilization_display=budget_utilization_display,
             expense_labels=expense_labels,
-            expense_values=expense_values,
-            project_progress_labels=project_progress_labels,
-            project_progress_values=project_progress_values
+            expense_values=expense_values
         )
 
 
@@ -1114,14 +990,9 @@ def dashboard():
 
         engineer_id = session["user_id"]
 
-        # The current database does not have a dedicated
-        # project_engineer assignment table/column. The Projects
-        # page therefore treats all project records as visible to
-        # the Site Engineer. Keep the dashboard consistent with
-        # that behaviour instead of showing 0 projects.
         cursor.execute(
             """
-            SELECT
+            SELECT DISTINCT
                 p.project_id,
                 p.project_name,
                 p.location,
@@ -1130,8 +1001,12 @@ def dashboard():
                 p.end_date,
                 p.budget
             FROM projects p
+            INNER JOIN daily_progress dp
+                ON p.project_id = dp.project_id
+            WHERE dp.engineer_id = %s
             ORDER BY p.project_name
-            """
+            """,
+            (engineer_id,)
         )
 
         assigned_projects = cursor.fetchall()
@@ -1247,17 +1122,6 @@ def dashboard():
         my_flat = None
         my_flat_progress = 0
         recent_progress = []
-        milestones_list = []
-        total_budget = 0
-        total_expenses = 0
-        remaining_budget = 0
-        budget_utilization = 0
-        notification_count = 0
-        recent_notifications = []
-
-        # ----------------------------------------------------
-        # CLIENT'S OWN FLAT / PROJECT ONLY
-        # ----------------------------------------------------
 
         cursor.execute(
             """
@@ -1267,7 +1131,6 @@ def dashboard():
                 p.location,
                 p.start_date,
                 p.end_date,
-                p.budget,
                 p.status AS project_status
             FROM flats f
             INNER JOIN projects p
@@ -1283,108 +1146,23 @@ def dashboard():
 
         if my_flat:
 
-            project_id = my_flat["project_id"]
-
-            # ------------------------------------------------
-            # PROJECT PROGRESS
-            # ------------------------------------------------
-
-            # Calculate project progress from milestones first.
-            # If the project has no milestones yet, fall back to the
-            # latest daily-progress records so the client still sees
-            # the real construction progress.
             cursor.execute(
                 """
                 SELECT
-                    COUNT(*) AS milestone_count,
-                    COALESCE(AVG(completion_percentage), 0) AS progress
+                    COALESCE(
+                        AVG(completion_percentage),
+                        0
+                    ) AS progress
                 FROM milestones
                 WHERE project_id = %s
                 """,
-                (project_id,)
+                (my_flat["project_id"],)
             )
 
-            milestone_progress = cursor.fetchone()
-
-            if milestone_progress and milestone_progress["milestone_count"] > 0:
-                my_flat_progress = float(
-                    milestone_progress["progress"] or 0
-                )
-            else:
-                cursor.execute(
-                    """
-                    SELECT
-                        COALESCE(AVG(completion_percentage), 0) AS progress
-                    FROM daily_progress
-                    WHERE project_id = %s
-                    """,
-                    (project_id,)
-                )
-
-                daily_progress_result = cursor.fetchone()
-                my_flat_progress = float(
-                    daily_progress_result["progress"] or 0
-                )
-
-            # ------------------------------------------------
-            # CLIENT PROJECT MILESTONES
-            # ------------------------------------------------
-
-            cursor.execute(
-                """
-                SELECT
-                    milestone_id,
-                    milestone_name,
-                    description,
-                    planned_start_date,
-                    planned_end_date,
-                    actual_start_date,
-                    actual_end_date,
-                    completion_percentage,
-                    status
-                FROM milestones
-                WHERE project_id = %s
-                ORDER BY planned_end_date, milestone_id
-                """,
-                (project_id,)
+            my_flat_progress = (
+                cursor.fetchone()["progress"]
+                or 0
             )
-
-            milestones_list = cursor.fetchall()
-
-            # ------------------------------------------------
-            # CLIENT PROJECT EXPENSES
-            # ------------------------------------------------
-
-            cursor.execute(
-                """
-                SELECT
-                    COALESCE(SUM(amount), 0) AS total_expenses
-                FROM expenses
-                WHERE project_id = %s
-                """,
-                (project_id,)
-            )
-
-            total_expenses = (
-                cursor.fetchone()["total_expenses"] or 0
-            )
-
-            total_budget = my_flat.get("budget") or 0
-
-            remaining_budget = (
-                float(total_budget) - float(total_expenses)
-            )
-
-            if float(total_budget) > 0:
-                budget_utilization = (
-                    float(total_expenses)
-                    / float(total_budget)
-                    * 100
-                )
-
-            # ------------------------------------------------
-            # RECENT PROJECT PROGRESS + SITE PHOTOS
-            # ------------------------------------------------
 
             cursor.execute(
                 """
@@ -1402,34 +1180,61 @@ def dashboard():
                 LEFT JOIN milestones m
                     ON dp.milestone_id = m.milestone_id
                 WHERE dp.project_id = %s
-                ORDER BY dp.progress_date DESC,
-                         dp.progress_id DESC
-                LIMIT 10
+                ORDER BY dp.progress_date DESC
+                LIMIT 5
                 """,
-                (project_id,)
+                (my_flat["project_id"],)
             )
 
             recent_progress = cursor.fetchall()
 
-            for item in recent_progress:
-                photo_directory = get_progress_photo_directory(
-                    item["progress_id"]
-                )
+        cursor.execute(
+            """
+            SELECT
+                p.project_id,
+                p.project_name,
+                p.location,
+                p.budget,
+                p.status,
+                p.start_date,
+                p.end_date
+            FROM projects p
+            ORDER BY p.project_id DESC
+            """
+        )
 
-                try:
-                    item["photo_files"] = sorted(
-                        [
-                            filename
-                            for filename in os.listdir(photo_directory)
-                            if is_allowed_work_photo(filename)
-                        ]
-                    )
-                except OSError:
-                    item["photo_files"] = []
+        available_projects = cursor.fetchall()
 
-        # ----------------------------------------------------
-        # CLIENT NOTIFICATIONS ONLY
-        # ----------------------------------------------------
+        cursor.execute(
+            """
+            SELECT
+                f.flat_id,
+                f.project_id,
+                f.client_id,
+                f.flat_number,
+                f.block_name,
+                f.floor_number,
+                f.flat_type,
+                f.area_sqft,
+                f.facing,
+                f.flat_price,
+                f.booking_status,
+                f.construction_status,
+                f.booking_date,
+                f.expected_handover_date,
+                p.project_name
+            FROM flats f
+            INNER JOIN projects p
+                ON f.project_id = p.project_id
+            ORDER BY f.project_id,
+                     f.flat_number
+            """
+        )
+
+        available_flats = cursor.fetchall()
+
+        notification_count = 0
+        recent_notifications = []
 
         try:
 
@@ -1474,28 +1279,6 @@ def dashboard():
             notification_count = 0
             recent_notifications = []
 
-        # ----------------------------------------------------
-        # IMPORTANT: ONLY THE CLIENT'S OWN PROJECT / FLAT
-        # ----------------------------------------------------
-
-        available_projects = []
-        available_flats = []
-
-        if my_flat:
-            available_projects = [
-                {
-                    "project_id": my_flat["project_id"],
-                    "project_name": my_flat["project_name"],
-                    "location": my_flat["location"],
-                    "budget": my_flat["budget"],
-                    "status": my_flat["project_status"],
-                    "start_date": my_flat["start_date"],
-                    "end_date": my_flat["end_date"]
-                }
-            ]
-
-            available_flats = [my_flat]
-
         cursor.close()
         connection.close()
 
@@ -1506,11 +1289,6 @@ def dashboard():
             available_projects=available_projects,
             available_flats=available_flats,
             recent_progress=recent_progress,
-            milestones=milestones_list,
-            total_budget=total_budget,
-            total_expenses=total_expenses,
-            remaining_budget=remaining_budget,
-            budget_utilization=budget_utilization,
             notification_count=notification_count,
             recent_notifications=recent_notifications
         )
@@ -2131,52 +1909,17 @@ def projects():
         dictionary=True
     )
 
-    if session.get("role") == "Client":
-        cursor.execute(
-            """
-            SELECT DISTINCT
-                p.*,
-                c.full_name AS client_name,
-                COALESCE(
-                    (
-                        SELECT AVG(m.completion_percentage)
-                        FROM milestones m
-                        WHERE m.project_id = p.project_id
-                    ),
-                    0
-                ) AS progress
-            FROM projects p
-            LEFT JOIN users c
-                ON p.client_id = c.user_id
-            INNER JOIN flats f
-                ON f.project_id = p.project_id
-            WHERE f.client_id = %s
-            ORDER BY p.project_id DESC
-            """,
-            (session["user_id"],)
-        )
-    else:
-        # Admin, Project Manager and Site Engineer can see the
-        # project directory. Client access remains restricted above.
-        cursor.execute(
-            """
-            SELECT
-                p.*,
-                c.full_name AS client_name,
-                COALESCE(
-                    (
-                        SELECT AVG(m.completion_percentage)
-                        FROM milestones m
-                        WHERE m.project_id = p.project_id
-                    ),
-                    0
-                ) AS progress
-            FROM projects p
-            LEFT JOIN users c
-                ON p.client_id = c.user_id
-            ORDER BY p.project_id DESC
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            p.*,
+            c.full_name AS client_name
+        FROM projects p
+        LEFT JOIN users c
+            ON p.client_id = c.user_id
+        ORDER BY p.project_id DESC
+        """
+    )
 
     projects_list = cursor.fetchall()
 
@@ -2248,9 +1991,13 @@ def add_project():
             0
         )
 
-        start_date = normalize_date_input(request.form.get("start_date"))
+        start_date = request.form.get(
+            "start_date"
+        )
 
-        end_date = normalize_date_input(request.form.get("end_date"))
+        end_date = request.form.get(
+            "end_date"
+        )
 
         status = request.form.get(
             "status",
@@ -2396,9 +2143,13 @@ def edit_project(project_id):
             0
         )
 
-        start_date = normalize_date_input(request.form.get("start_date"))
+        start_date = request.form.get(
+            "start_date"
+        )
 
-        end_date = normalize_date_input(request.form.get("end_date"))
+        end_date = request.form.get(
+            "end_date"
+        )
 
         status = request.form.get(
             "status",
@@ -2578,14 +2329,6 @@ def project_details(project_id):
         dictionary=True
     )
 
-    if session.get("role") == "Client" and not client_has_project_access(
-        cursor, session["user_id"], project_id
-    ):
-        cursor.close()
-        connection.close()
-        flash("You do not have access to this project.", "danger")
-        return redirect(url_for("dashboard"))
-
     cursor.execute(
         """
         SELECT
@@ -2710,34 +2453,17 @@ def milestones():
         dictionary=True
     )
 
-    if session.get("role") == "Client":
-        cursor.execute(
-            """
-            SELECT
-                m.*,
-                p.project_name
-            FROM milestones m
-            INNER JOIN projects p
-                ON m.project_id = p.project_id
-            INNER JOIN flats f
-                ON f.project_id = m.project_id
-            WHERE f.client_id = %s
-            ORDER BY m.milestone_id DESC
-            """,
-            (session["user_id"],)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                m.*,
-                p.project_name
-            FROM milestones m
-            INNER JOIN projects p
-                ON m.project_id = p.project_id
-            ORDER BY m.milestone_id DESC
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            m.*,
+            p.project_name
+        FROM milestones m
+        INNER JOIN projects p
+            ON m.project_id = p.project_id
+        ORDER BY m.milestone_id DESC
+        """
+    )
 
     milestones_list = cursor.fetchall()
 
@@ -2801,13 +2527,21 @@ def add_milestone():
             ""
         ).strip()
 
-        planned_start_date = normalize_date_input(request.form.get("planned_start_date"))
+        planned_start_date = request.form.get(
+            "planned_start_date"
+        )
 
-        planned_end_date = normalize_date_input(request.form.get("planned_end_date"))
+        planned_end_date = request.form.get(
+            "planned_end_date"
+        )
 
-        actual_start_date = normalize_date_input(request.form.get("actual_start_date"))
+        actual_start_date = request.form.get(
+            "actual_start_date"
+        )
 
-        actual_end_date = normalize_date_input(request.form.get("actual_end_date"))
+        actual_end_date = request.form.get(
+            "actual_end_date"
+        )
 
         completion_percentage = request.form.get(
             "completion_percentage",
@@ -2938,13 +2672,21 @@ def edit_milestone(milestone_id):
             ""
         ).strip()
 
-        planned_start_date = normalize_date_input(request.form.get("planned_start_date"))
+        planned_start_date = request.form.get(
+            "planned_start_date"
+        )
 
-        planned_end_date = normalize_date_input(request.form.get("planned_end_date"))
+        planned_end_date = request.form.get(
+            "planned_end_date"
+        )
 
-        actual_start_date = normalize_date_input(request.form.get("actual_start_date"))
+        actual_start_date = request.form.get(
+            "actual_start_date"
+        )
 
-        actual_end_date = normalize_date_input(request.form.get("actual_end_date"))
+        actual_end_date = request.form.get(
+            "actual_end_date"
+        )
 
         completion_percentage = request.form.get(
             "completion_percentage",
@@ -3128,77 +2870,31 @@ def progress():
         dictionary=True
     )
 
-    if session.get("role") == "Client":
-        cursor.execute(
-            """
-            SELECT
-                dp.progress_id,
-                dp.progress_date,
-                dp.work_description,
-                dp.completion_percentage,
-                dp.remarks,
-                p.project_name,
-                m.milestone_name,
-                u.full_name AS engineer_name
-            FROM daily_progress dp
-            INNER JOIN projects p
-                ON dp.project_id = p.project_id
-            INNER JOIN flats f
-                ON f.project_id = dp.project_id
-            LEFT JOIN milestones m
-                ON dp.milestone_id = m.milestone_id
-            LEFT JOIN users u
-                ON dp.engineer_id = u.user_id
-            WHERE f.client_id = %s
-            ORDER BY
-                dp.progress_date DESC,
-                dp.progress_id DESC
-            """,
-            (session["user_id"],)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                dp.progress_id,
-                dp.progress_date,
-                dp.work_description,
-                dp.completion_percentage,
-                dp.remarks,
-                p.project_name,
-                m.milestone_name,
-                u.full_name AS engineer_name
-            FROM daily_progress dp
-            INNER JOIN projects p
-                ON dp.project_id = p.project_id
-            LEFT JOIN milestones m
-                ON dp.milestone_id = m.milestone_id
-            LEFT JOIN users u
-                ON dp.engineer_id = u.user_id
-            ORDER BY
-                dp.progress_date DESC,
-                dp.progress_id DESC
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            dp.progress_id,
+            dp.progress_date,
+            dp.work_description,
+            dp.completion_percentage,
+            dp.remarks,
+            p.project_name,
+            m.milestone_name,
+            u.full_name AS engineer_name
+        FROM daily_progress dp
+        INNER JOIN projects p
+            ON dp.project_id = p.project_id
+        LEFT JOIN milestones m
+            ON dp.milestone_id = m.milestone_id
+        LEFT JOIN users u
+            ON dp.engineer_id = u.user_id
+        ORDER BY
+            dp.progress_date DESC,
+            dp.progress_id DESC
+        """
+    )
 
     progress_list = cursor.fetchall()
-
-    # Attach uploaded site-work photos to each progress record.
-    for item in progress_list:
-        photo_directory = get_progress_photo_directory(
-            item["progress_id"]
-        )
-
-        try:
-            item["photo_files"] = sorted(
-                [
-                    filename
-                    for filename in os.listdir(photo_directory)
-                    if is_allowed_work_photo(filename)
-                ]
-            )
-        except OSError:
-            item["photo_files"] = []
 
     cursor.close()
     connection.close()
@@ -3218,31 +2914,6 @@ def progress_photo(progress_id, filename):
 
     if "user_id" not in session:
         return redirect(url_for("login"))
-
-    connection = get_db_connection()
-    cursor = connection.cursor(dictionary=True)
-
-    if session.get("role") == "Client":
-        cursor.execute(
-            """
-            SELECT 1
-            FROM daily_progress dp
-            INNER JOIN flats f
-                ON f.project_id = dp.project_id
-            WHERE dp.progress_id = %s
-              AND f.client_id = %s
-            LIMIT 1
-            """,
-            (progress_id, session["user_id"])
-        )
-        allowed = cursor.fetchone() is not None
-        if not allowed:
-            cursor.close()
-            connection.close()
-            return "Access denied.", 403
-
-    cursor.close()
-    connection.close()
 
     photo_directory = get_progress_photo_directory(progress_id)
 
@@ -3364,7 +3035,9 @@ def add_progress():
         if not engineer_id and session.get("role") == "Site Engineer":
             engineer_id = session.get("user_id")
 
-        progress_date = normalize_date_input(request.form.get("progress_date"))
+        progress_date = request.form.get(
+            "progress_date"
+        )
 
         work_description = request.form.get(
             "work_description",
@@ -4637,7 +4310,9 @@ def add_worker():
             0
         )
 
-        joining_date = normalize_date_input(request.form.get("joining_date"))
+        joining_date = request.form.get(
+            "joining_date"
+        )
 
         project_id = request.form.get(
             "project_id"
@@ -4761,7 +4436,9 @@ def edit_worker(worker_id):
             0
         )
 
-        joining_date = normalize_date_input(request.form.get("joining_date"))
+        joining_date = request.form.get(
+            "joining_date"
+        )
 
         status = request.form.get(
             "status",
@@ -5023,7 +4700,9 @@ def add_attendance():
             "worker_id"
         )
 
-        attendance_date = normalize_date_input(request.form.get("attendance_date"))
+        attendance_date = request.form.get(
+            "attendance_date"
+        )
 
         attendance_status = request.form.get(
             "attendance_status"
@@ -5254,49 +4933,24 @@ def expenses():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    if session.get("role") == "Client":
-        cursor.execute("""
-            SELECT COALESCE(SUM(p.budget), 0) AS total_budget
-            FROM projects p
-            INNER JOIN flats f ON f.project_id = p.project_id
-            WHERE f.client_id = %s
-        """, (session["user_id"],))
-        total_budget = cursor.fetchone()["total_budget"] or 0
+    cursor.execute("""
+        SELECT COALESCE(SUM(budget), 0) AS total_budget
+        FROM projects
+    """)
+    total_budget = cursor.fetchone()["total_budget"] or 0
 
-        cursor.execute("""
-            SELECT
-                p.project_id,
-                p.project_name,
-                COALESCE(p.budget, 0) AS total_budget,
-                COALESCE(SUM(e.amount), 0) AS total_expenses
-            FROM projects p
-            INNER JOIN flats f
-                ON f.project_id = p.project_id
-            LEFT JOIN expenses e
-                ON p.project_id = e.project_id
-            WHERE f.client_id = %s
-            GROUP BY p.project_id, p.project_name, p.budget
-            ORDER BY p.project_name
-        """, (session["user_id"],))
-    else:
-        cursor.execute("""
-            SELECT COALESCE(SUM(budget), 0) AS total_budget
-            FROM projects
-        """)
-        total_budget = cursor.fetchone()["total_budget"] or 0
-
-        cursor.execute("""
-            SELECT
-                p.project_id,
-                p.project_name,
-                COALESCE(p.budget, 0) AS total_budget,
-                COALESCE(SUM(e.amount), 0) AS total_expenses
-            FROM projects p
-            LEFT JOIN expenses e
-                ON p.project_id = e.project_id
-            GROUP BY p.project_id, p.project_name, p.budget
-            ORDER BY p.project_name
-        """)
+    cursor.execute("""
+        SELECT
+            p.project_id,
+            p.project_name,
+            COALESCE(p.budget, 0) AS total_budget,
+            COALESCE(SUM(e.amount), 0) AS total_expenses
+        FROM projects p
+        LEFT JOIN expenses e
+            ON p.project_id = e.project_id
+        GROUP BY p.project_id, p.project_name, p.budget
+        ORDER BY p.project_name
+    """)
     project_rows = cursor.fetchall()
 
     projects_summary = []
@@ -5309,67 +4963,34 @@ def expenses():
         row["utilization"] = utilization_value
         projects_summary.append(row)
 
-    if session.get("role") == "Client":
-        cursor.execute("""
-            SELECT COALESCE(SUM(e.amount), 0) AS total_expenses
-            FROM expenses e
-            INNER JOIN flats f ON f.project_id = e.project_id
-            WHERE f.client_id = %s
-        """, (session["user_id"],))
-    else:
-        cursor.execute("""
-            SELECT COALESCE(SUM(amount), 0) AS total_expenses
-            FROM expenses
-        """)
+    cursor.execute("""
+        SELECT COALESCE(SUM(amount), 0) AS total_expenses
+        FROM expenses
+    """)
     total_expenses = cursor.fetchone()["total_expenses"] or 0
 
     remaining_budget = float(total_budget) - float(total_expenses)
 
-    if session.get("role") == "Client":
-        cursor.execute("""
-            SELECT
-                e.expense_id,
-                e.project_id,
-                p.project_name,
-                e.budget_head_id,
-                bh.head_name,
-                e.amount,
-                e.expense_date,
-                e.description,
-                u.full_name AS recorded_by_name
-            FROM expenses e
-            INNER JOIN flats f
-                ON f.project_id = e.project_id
-            LEFT JOIN projects p
-                ON e.project_id = p.project_id
-            LEFT JOIN budget_heads bh
-                ON e.budget_head_id = bh.budget_head_id
-            LEFT JOIN users u
-                ON e.recorded_by = u.user_id
-            WHERE f.client_id = %s
-            ORDER BY e.expense_date DESC, e.expense_id DESC
-        """, (session["user_id"],))
-    else:
-        cursor.execute("""
-            SELECT
-                e.expense_id,
-                e.project_id,
-                p.project_name,
-                e.budget_head_id,
-                bh.head_name,
-                e.amount,
-                e.expense_date,
-                e.description,
-                u.full_name AS recorded_by_name
-            FROM expenses e
-            LEFT JOIN projects p
-                ON e.project_id = p.project_id
-            LEFT JOIN budget_heads bh
-                ON e.budget_head_id = bh.budget_head_id
-            LEFT JOIN users u
-                ON e.recorded_by = u.user_id
-            ORDER BY e.expense_date DESC, e.expense_id DESC
-        """)
+    cursor.execute("""
+        SELECT
+            e.expense_id,
+            e.project_id,
+            p.project_name,
+            e.budget_head_id,
+            bh.head_name,
+            e.amount,
+            e.expense_date,
+            e.description,
+            u.full_name AS recorded_by_name
+        FROM expenses e
+        LEFT JOIN projects p
+            ON e.project_id = p.project_id
+        LEFT JOIN budget_heads bh
+            ON e.budget_head_id = bh.budget_head_id
+        LEFT JOIN users u
+            ON e.recorded_by = u.user_id
+        ORDER BY e.expense_date DESC, e.expense_id DESC
+    """)
 
     expenses_list = cursor.fetchall()
 
@@ -5408,7 +5029,7 @@ def add_expense():
         project_id = request.form.get("project_id")
         budget_head_id = request.form.get("budget_head_id")
         amount = request.form.get("amount", 0)
-        expense_date = normalize_date_input(request.form.get("expense_date"))
+        expense_date = request.form.get("expense_date")
         description = request.form.get("description", "").strip()
 
         cursor.execute("""
@@ -5493,7 +5114,7 @@ def edit_expense(expense_id):
         project_id = request.form.get("project_id")
         budget_head_id = request.form.get("budget_head_id") or None
         amount = request.form.get("amount", 0)
-        expense_date = normalize_date_input(request.form.get("expense_date"))
+        expense_date = request.form.get("expense_date")
         description = request.form.get("description", "").strip()
 
         if not project_id or not amount or not expense_date:
@@ -5880,8 +5501,10 @@ def add_flat():
             "Not Started"
         )
 
-        booking_date = normalize_date_input(request.form.get("booking_date"))
-        expected_handover_date = normalize_date_input(request.form.get("expected_handover_date"))
+        booking_date = request.form.get("booking_date")
+        expected_handover_date = request.form.get(
+            "expected_handover_date"
+        )
 
         cursor.execute("""
             INSERT INTO flats
@@ -6172,121 +5795,12 @@ def reports():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    role = session.get("role")
-    user_id = session.get("user_id")
-
-    # ========================================================
-    # CLIENT REPORT - ONLY ASSIGNED PROJECT INFORMATION
-    # ========================================================
-    # Clients must NOT see budget, expenses, labour, material
-    # stock, or reports belonging to other projects.
-    if role == "Client":
-
-        cursor.execute(
-            """
-            SELECT DISTINCT
-                p.project_id,
-                p.project_name,
-                p.location,
-                p.start_date,
-                p.end_date,
-                p.status,
-                COALESCE(
-                    (
-                        SELECT AVG(m.completion_percentage)
-                        FROM milestones m
-                        WHERE m.project_id = p.project_id
-                    ),
-                    0
-                ) AS progress_percentage
-            FROM projects p
-            INNER JOIN flats f
-                ON f.project_id = p.project_id
-            WHERE f.client_id = %s
-            ORDER BY p.project_id DESC
-            """,
-            (user_id,)
-        )
-        client_projects = cursor.fetchall()
-
-        cursor.execute(
-            """
-            SELECT
-                m.milestone_id,
-                m.milestone_name,
-                m.completion_percentage,
-                m.status,
-                m.planned_end_date,
-                p.project_name
-            FROM milestones m
-            INNER JOIN projects p
-                ON p.project_id = m.project_id
-            INNER JOIN flats f
-                ON f.project_id = m.project_id
-            WHERE f.client_id = %s
-            ORDER BY m.planned_end_date ASC, m.milestone_id ASC
-            """,
-            (user_id,)
-        )
-        client_milestones = cursor.fetchall()
-
-        cursor.execute(
-            """
-            SELECT
-                dp.progress_id,
-                dp.progress_date,
-                dp.work_description,
-                dp.completion_percentage,
-                dp.remarks,
-                p.project_name
-            FROM daily_progress dp
-            INNER JOIN projects p
-                ON p.project_id = dp.project_id
-            INNER JOIN flats f
-                ON f.project_id = dp.project_id
-            WHERE f.client_id = %s
-            ORDER BY dp.progress_date DESC, dp.progress_id DESC
-            LIMIT 50
-            """,
-            (user_id,)
-        )
-        client_progress = cursor.fetchall()
-
-        cursor.close()
-        connection.close()
-
-        return render_template(
-            "reports/client_reports.html",
-            client_projects=client_projects,
-            client_milestones=client_milestones,
-            client_progress=client_progress
-        )
-
-    # --------------------------------------------------------
-    # ADMIN / PROJECT MANAGER REPORT SCOPE
-    # --------------------------------------------------------
-    # A Client must see reports only for projects assigned to
-    # that client through the flats table.
-    client_project_filter = ""
-    client_project_params = ()
-
-    if role == "Client":
-        client_project_filter = """
-            WHERE p.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-        """
-        client_project_params = (user_id,)
-
     # ========================================================
     # PROJECT REPORT
     # ========================================================
 
     cursor.execute(
-        f"""
+        """
         SELECT
             p.project_id,
             p.project_name,
@@ -6316,14 +5830,12 @@ def reports():
 
         FROM projects p
 
-        {client_project_filter}
-
         ORDER BY p.project_id DESC
-        """,
-        client_project_params
+        """
     )
 
     project_reports = cursor.fetchall()
+
 
     # ========================================================
     # TOTAL PROJECTS
@@ -6331,65 +5843,36 @@ def reports():
 
     total_projects = len(project_reports)
 
+
     # ========================================================
     # TOTAL BUDGET
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(SUM(p.budget), 0) AS total_budget
-            FROM projects p
-            WHERE p.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(SUM(budget), 0) AS total_budget
-            FROM projects
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COALESCE(SUM(budget), 0) AS total_budget
+        FROM projects
+        """
+    )
 
     total_budget = cursor.fetchone()["total_budget"] or 0
+
 
     # ========================================================
     # TOTAL EXPENSES
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(SUM(e.amount), 0) AS total_expenses
-            FROM expenses e
-            WHERE e.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(SUM(amount), 0) AS total_expenses
-            FROM expenses
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COALESCE(SUM(amount), 0) AS total_expenses
+        FROM expenses
+        """
+    )
 
     total_expenses = cursor.fetchone()["total_expenses"] or 0
+
 
     # ========================================================
     # REMAINING BUDGET
@@ -6400,84 +5883,50 @@ def reports():
         - float(total_expenses)
     )
 
+
     # ========================================================
     # OVERALL PROJECT PROGRESS
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(
-                    AVG(m.completion_percentage),
-                    0
-                ) AS overall_progress
-            FROM milestones m
-            WHERE m.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(
-                    AVG(completion_percentage),
-                    0
-                ) AS overall_progress
-            FROM milestones
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COALESCE(
+                AVG(completion_percentage),
+                0
+            ) AS overall_progress
+
+        FROM milestones
+        """
+    )
 
     overall_progress = (
         cursor.fetchone()["overall_progress"]
         or 0
     )
 
+
     # ========================================================
     # MATERIAL REPORT
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                m.material_id,
-                m.material_name,
-                m.unit,
-                m.current_quantity,
-                m.minimum_quantity
-            FROM materials m
-            WHERE m.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            ORDER BY m.material_name
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                material_id,
-                material_name,
-                unit,
-                current_quantity,
-                minimum_quantity
-            FROM materials
-            ORDER BY material_name
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            material_id,
+            material_name,
+            unit,
+            current_quantity,
+            minimum_quantity
+
+        FROM materials
+
+        ORDER BY material_name
+        """
+    )
 
     material_reports = cursor.fetchall()
+
 
     # ========================================================
     # LOW STOCK MATERIALS
@@ -6498,202 +5947,122 @@ def reports():
         if current_quantity <= minimum_quantity:
             low_stock_count += 1
 
+
     # ========================================================
     # LABOUR REPORT
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS total_workers
-            FROM workers w
-            WHERE w.status = 'ACTIVE'
-              AND w.project_id IN (
-                  SELECT DISTINCT f.project_id
-                  FROM flats f
-                  WHERE f.client_id = %s
-                    AND f.project_id IS NOT NULL
-              )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS total_workers
-            FROM workers
-            WHERE status = 'ACTIVE'
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COUNT(*) AS total_workers
+
+        FROM workers
+
+        WHERE status = 'ACTIVE'
+        """
+    )
 
     total_workers = (
         cursor.fetchone()["total_workers"]
         or 0
     )
 
+
     # ========================================================
     # PRESENT WORKERS TODAY
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS present_workers
-            FROM labour_attendance a
-            INNER JOIN workers w
-                ON a.worker_id = w.worker_id
-            WHERE a.attendance_date = CURDATE()
-              AND a.attendance_status = 'PRESENT'
-              AND w.project_id IN (
-                  SELECT DISTINCT f.project_id
-                  FROM flats f
-                  WHERE f.client_id = %s
-                    AND f.project_id IS NOT NULL
-              )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS present_workers
-            FROM labour_attendance
-            WHERE attendance_date = CURDATE()
-            AND attendance_status = 'PRESENT'
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COUNT(*) AS present_workers
+
+        FROM labour_attendance
+
+        WHERE attendance_date = CURDATE()
+
+        AND attendance_status = 'PRESENT'
+        """
+    )
 
     present_workers = (
         cursor.fetchone()["present_workers"]
         or 0
     )
 
+
     # ========================================================
     # ABSENT WORKERS TODAY
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS absent_workers
-            FROM labour_attendance a
-            INNER JOIN workers w
-                ON a.worker_id = w.worker_id
-            WHERE a.attendance_date = CURDATE()
-              AND a.attendance_status = 'ABSENT'
-              AND w.project_id IN (
-                  SELECT DISTINCT f.project_id
-                  FROM flats f
-                  WHERE f.client_id = %s
-                    AND f.project_id IS NOT NULL
-              )
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS absent_workers
-            FROM labour_attendance
-            WHERE attendance_date = CURDATE()
-            AND attendance_status = 'ABSENT'
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            COUNT(*) AS absent_workers
+
+        FROM labour_attendance
+
+        WHERE attendance_date = CURDATE()
+
+        AND attendance_status = 'ABSENT'
+        """
+    )
 
     absent_workers = (
         cursor.fetchone()["absent_workers"]
         or 0
     )
 
+
     # ========================================================
     # MILESTONE REPORT
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                m.milestone_id,
-                m.milestone_name,
-                m.completion_percentage,
-                m.status,
-                m.planned_start_date,
-                m.planned_end_date,
-                p.project_name
-            FROM milestones m
-            INNER JOIN projects p
-                ON m.project_id = p.project_id
-            WHERE m.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            ORDER BY m.planned_end_date ASC
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                m.milestone_id,
-                m.milestone_name,
-                m.completion_percentage,
-                m.status,
-                m.planned_start_date,
-                m.planned_end_date,
-                p.project_name
-            FROM milestones m
-            INNER JOIN projects p
-                ON m.project_id = p.project_id
-            ORDER BY m.planned_end_date ASC
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            m.milestone_id,
+            m.milestone_name,
+            m.completion_percentage,
+            m.status,
+            m.planned_start_date,
+            m.planned_end_date,
+            p.project_name
+
+        FROM milestones m
+
+        INNER JOIN projects p
+            ON m.project_id = p.project_id
+
+        ORDER BY
+            m.planned_end_date ASC
+        """
+    )
 
     milestone_reports = cursor.fetchall()
+
 
     # ========================================================
     # MILESTONE COUNTS
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                m.status,
-                COUNT(*) AS total
-            FROM milestones m
-            WHERE m.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            GROUP BY m.status
-            ORDER BY m.status
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                status,
-                COUNT(*) AS total
-            FROM milestones
-            GROUP BY status
-            ORDER BY status
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            status,
+            COUNT(*) AS total
+
+        FROM milestones
+
+        GROUP BY status
+
+        ORDER BY status
+        """
+    )
 
     milestone_status_rows = cursor.fetchall()
+
 
     milestone_status_labels = [
         row["status"] or "Unknown"
@@ -6704,6 +6073,7 @@ def reports():
         int(row["total"] or 0)
         for row in milestone_status_rows
     ]
+
 
     # ========================================================
     # PROJECT PROGRESS CHART
@@ -6724,39 +6094,24 @@ def reports():
         for row in project_reports
     ]
 
+
     # ========================================================
     # PROJECT STATUS CHART
     # ========================================================
 
-    if role == "Client":
-        cursor.execute(
-            """
-            SELECT
-                p.status,
-                COUNT(*) AS total
-            FROM projects p
-            WHERE p.project_id IN (
-                SELECT DISTINCT f.project_id
-                FROM flats f
-                WHERE f.client_id = %s
-                  AND f.project_id IS NOT NULL
-            )
-            GROUP BY p.status
-            ORDER BY p.status
-            """,
-            (user_id,)
-        )
-    else:
-        cursor.execute(
-            """
-            SELECT
-                status,
-                COUNT(*) AS total
-            FROM projects
-            GROUP BY status
-            ORDER BY status
-            """
-        )
+    cursor.execute(
+        """
+        SELECT
+            status,
+            COUNT(*) AS total
+
+        FROM projects
+
+        GROUP BY status
+
+        ORDER BY status
+        """
+    )
 
     project_status_rows = cursor.fetchall()
 
@@ -6769,6 +6124,7 @@ def reports():
         int(row["total"] or 0)
         for row in project_status_rows
     ]
+
 
     # ========================================================
     # BUDGET CHART
@@ -6785,6 +6141,7 @@ def reports():
         round(float(total_expenses), 2),
         round(float(remaining_budget), 2)
     ]
+
 
     # ========================================================
     # MATERIAL CHART
@@ -6805,6 +6162,7 @@ def reports():
         for row in material_reports
     ]
 
+
     # ========================================================
     # BUDGET UTILIZATION
     # ========================================================
@@ -6821,48 +6179,79 @@ def reports():
 
         budget_utilization = 0
 
+
     budget_utilization = round(
         budget_utilization,
         2
     )
 
+
     cursor.close()
     connection.close()
+
 
     # ========================================================
     # SEND DATA TO REPORTS PAGE
     # ========================================================
 
     return render_template(
+
         "reports/reports.html",
+
         project_reports=project_reports,
+
         material_reports=material_reports,
+
         milestone_reports=milestone_reports,
+
         total_projects=total_projects,
+
         total_budget=total_budget,
+
         total_expenses=total_expenses,
+
         remaining_budget=remaining_budget,
+
         overall_progress=round(
             float(overall_progress),
             2
         ),
+
         total_workers=total_workers,
+
         present_workers=present_workers,
+
         absent_workers=absent_workers,
+
         low_stock_count=low_stock_count,
+
         budget_utilization=budget_utilization,
+
         project_progress_labels=project_progress_labels,
+
         project_progress_values=project_progress_values,
+
         project_status_labels=project_status_labels,
+
         project_status_values=project_status_values,
+
         budget_labels=budget_labels,
+
         budget_values=budget_values,
+
         material_labels=material_labels,
+
         material_values=material_values,
+
         milestone_status_labels=milestone_status_labels,
+
         milestone_status_values=milestone_status_values
     )
 
+
+# ============================================================
+# DOWNLOAD COMPLETE REPORT - PDF
+# ============================================================
 
 @app.route("/reports/pdf")
 def reports_pdf():
@@ -6894,167 +6283,9 @@ def reports_pdf():
             dictionary=True
         )
 
-        # ====================================================
-        # CLIENT PDF - PROGRESS ONLY
-        # ====================================================
-        if session.get("role") == "Client":
-
-            user_id = session.get("user_id")
-
-            cursor.execute(
-                """
-                SELECT DISTINCT
-                    p.project_id,
-                    p.project_name,
-                    p.location,
-                    p.start_date,
-                    p.end_date,
-                    p.status,
-                    COALESCE(
-                        (
-                            SELECT AVG(m.completion_percentage)
-                            FROM milestones m
-                            WHERE m.project_id = p.project_id
-                        ),
-                        0
-                    ) AS progress
-                FROM projects p
-                INNER JOIN flats f
-                    ON f.project_id = p.project_id
-                WHERE f.client_id = %s
-                ORDER BY p.project_id DESC
-                """,
-                (user_id,)
-            )
-            projects = cursor.fetchall()
-
-            cursor.execute(
-                """
-                SELECT
-                    m.milestone_name,
-                    m.completion_percentage,
-                    m.status,
-                    m.planned_end_date,
-                    p.project_name
-                FROM milestones m
-                INNER JOIN projects p
-                    ON p.project_id = m.project_id
-                INNER JOIN flats f
-                    ON f.project_id = m.project_id
-                WHERE f.client_id = %s
-                ORDER BY m.planned_end_date ASC, m.milestone_id ASC
-                """,
-                (user_id,)
-            )
-            milestones = cursor.fetchall()
-
-            cursor.execute(
-                """
-                SELECT
-                    dp.progress_date,
-                    dp.work_description,
-                    dp.completion_percentage,
-                    dp.remarks,
-                    p.project_name
-                FROM daily_progress dp
-                INNER JOIN projects p
-                    ON p.project_id = dp.project_id
-                INNER JOIN flats f
-                    ON f.project_id = dp.project_id
-                WHERE f.client_id = %s
-                ORDER BY dp.progress_date DESC, dp.progress_id DESC
-                LIMIT 50
-                """,
-                (user_id,)
-            )
-            progress_rows = cursor.fetchall()
-
-            cursor.close()
-            connection.close()
-
-            reports_folder = os.path.join(os.getcwd(), "reports")
-            os.makedirs(reports_folder, exist_ok=True)
-            file_path = os.path.join(reports_folder, "client_project_report.pdf")
-
-            document = SimpleDocTemplate(
-                file_path,
-                pagesize=landscape(A4),
-                rightMargin=15 * mm,
-                leftMargin=15 * mm,
-                topMargin=15 * mm,
-                bottomMargin=15 * mm
-            )
-
-            styles = getSampleStyleSheet()
-            story = [
-                Paragraph("My Project Report", styles["Title"]),
-                Paragraph(
-                    "Project progress, milestones and site updates",
-                    styles["Heading2"]
-                ),
-                Paragraph(
-                    "Generated on: " + datetime.now().strftime("%d-%m-%Y %H:%M"),
-                    styles["Normal"]
-                ),
-                Spacer(1, 15)
-            ]
-
-            story.append(Paragraph("Project Overview", styles["Heading2"]))
-            project_data = [[
-                "Project", "Location", "Start Date", "Expected End",
-                "Progress", "Status"
-            ]]
-            for p in projects:
-                project_data.append([
-                    p["project_name"],
-                    p["location"] or "-",
-                    str(p["start_date"] or "-"),
-                    str(p["end_date"] or "-"),
-                    f"{float(p['progress'] or 0):.1f}%",
-                    p["status"] or "-"
-                ])
-            story.append(Table(project_data, repeatRows=1))
-            story.append(Spacer(1, 15))
-
-            story.append(Paragraph("Milestone Progress", styles["Heading2"]))
-            milestone_data = [[
-                "Project", "Milestone", "Progress", "Status", "Planned End"
-            ]]
-            for m in milestones:
-                milestone_data.append([
-                    m["project_name"],
-                    m["milestone_name"],
-                    f"{float(m['completion_percentage'] or 0):.1f}%",
-                    m["status"] or "-",
-                    str(m["planned_end_date"] or "-")
-                ])
-            story.append(Table(milestone_data, repeatRows=1))
-            story.append(Spacer(1, 15))
-
-            story.append(Paragraph("Recent Site Progress", styles["Heading2"]))
-            progress_data = [[
-                "Date", "Project", "Work Update", "Progress", "Remarks"
-            ]]
-            for row in progress_rows:
-                progress_data.append([
-                    str(row["progress_date"] or "-"),
-                    row["project_name"],
-                    row["work_description"] or "-",
-                    f"{float(row['completion_percentage'] or 0):.1f}%",
-                    row["remarks"] or "-"
-                ])
-            story.append(Table(progress_data, repeatRows=1))
-
-            document.build(story)
-            return send_file(
-                file_path,
-                as_attachment=True,
-                download_name="client_project_report.pdf"
-            )
-
 
         # ----------------------------------------------------
-        # ADMIN / PROJECT MANAGER PDF
+        # PROJECT DATA
         # ----------------------------------------------------
 
         cursor.execute(
@@ -7621,159 +6852,9 @@ def reports_excel():
             dictionary=True
         )
 
-        # ====================================================
-        # CLIENT EXCEL - PROGRESS ONLY
-        # ====================================================
-        if session.get("role") == "Client":
-
-            user_id = session.get("user_id")
-
-            cursor.execute(
-                """
-                SELECT DISTINCT
-                    p.project_id,
-                    p.project_name,
-                    p.location,
-                    p.start_date,
-                    p.end_date,
-                    p.status,
-                    COALESCE(
-                        (
-                            SELECT AVG(m.completion_percentage)
-                            FROM milestones m
-                            WHERE m.project_id = p.project_id
-                        ),
-                        0
-                    ) AS progress
-                FROM projects p
-                INNER JOIN flats f
-                    ON f.project_id = p.project_id
-                WHERE f.client_id = %s
-                ORDER BY p.project_id DESC
-                """,
-                (user_id,)
-            )
-            projects = cursor.fetchall()
-
-            cursor.execute(
-                """
-                SELECT
-                    p.project_name,
-                    m.milestone_name,
-                    m.planned_start_date,
-                    m.planned_end_date,
-                    m.completion_percentage,
-                    m.status
-                FROM milestones m
-                INNER JOIN projects p
-                    ON p.project_id = m.project_id
-                INNER JOIN flats f
-                    ON f.project_id = m.project_id
-                WHERE f.client_id = %s
-                ORDER BY m.planned_end_date ASC, m.milestone_id ASC
-                """,
-                (user_id,)
-            )
-            milestones = cursor.fetchall()
-
-            cursor.execute(
-                """
-                SELECT
-                    dp.progress_date,
-                    p.project_name,
-                    dp.work_description,
-                    dp.completion_percentage,
-                    dp.remarks
-                FROM daily_progress dp
-                INNER JOIN projects p
-                    ON p.project_id = dp.project_id
-                INNER JOIN flats f
-                    ON f.project_id = dp.project_id
-                WHERE f.client_id = %s
-                ORDER BY dp.progress_date DESC, dp.progress_id DESC
-                LIMIT 50
-                """,
-                (user_id,)
-            )
-            progress_rows = cursor.fetchall()
-
-            cursor.close()
-            connection.close()
-
-            workbook = Workbook()
-
-            project_sheet = workbook.active
-            project_sheet.title = "Project Progress"
-            project_sheet.append([
-                "Project", "Location", "Start Date", "Expected End",
-                "Progress %", "Status"
-            ])
-            for cell in project_sheet[1]:
-                cell.font = Font(bold=True)
-            for p in projects:
-                project_sheet.append([
-                    p["project_name"],
-                    p["location"],
-                    p["start_date"],
-                    p["end_date"],
-                    round(float(p["progress"] or 0), 2),
-                    p["status"]
-                ])
-
-            milestone_sheet = workbook.create_sheet("Milestones")
-            milestone_sheet.append([
-                "Project", "Milestone", "Planned Start", "Planned End",
-                "Completion %", "Status"
-            ])
-            for cell in milestone_sheet[1]:
-                cell.font = Font(bold=True)
-            for m in milestones:
-                milestone_sheet.append([
-                    m["project_name"],
-                    m["milestone_name"],
-                    m["planned_start_date"],
-                    m["planned_end_date"],
-                    float(m["completion_percentage"] or 0),
-                    m["status"]
-                ])
-
-            progress_sheet = workbook.create_sheet("Daily Progress")
-            progress_sheet.append([
-                "Date", "Project", "Work Update", "Progress %", "Remarks"
-            ])
-            for cell in progress_sheet[1]:
-                cell.font = Font(bold=True)
-            for row in progress_rows:
-                progress_sheet.append([
-                    row["progress_date"],
-                    row["project_name"],
-                    row["work_description"],
-                    float(row["completion_percentage"] or 0),
-                    row["remarks"]
-                ])
-
-            for sheet in workbook.worksheets:
-                for column_cells in sheet.columns:
-                    max_length = 0
-                    column_letter = get_column_letter(column_cells[0].column)
-                    for cell in column_cells:
-                        max_length = max(max_length, len(str(cell.value or "")))
-                    sheet.column_dimensions[column_letter].width = min(max_length + 3, 50)
-
-            reports_folder = os.path.join(os.getcwd(), "reports")
-            os.makedirs(reports_folder, exist_ok=True)
-            file_path = os.path.join(reports_folder, "client_project_report.xlsx")
-            workbook.save(file_path)
-
-            return send_file(
-                file_path,
-                as_attachment=True,
-                download_name="client_project_report.xlsx"
-            )
-
 
         # ====================================================
-        # ADMIN / PROJECT MANAGER EXCEL
+        # PROJECTS
         # ====================================================
 
         cursor.execute(
@@ -8319,14 +7400,6 @@ def project_progress_api(project_id):
             "message": "Login required"
         }, 401
 
-    allowed_roles = ["Admin", "Project Manager"]
-
-    if session.get("role") not in allowed_roles:
-        return {
-            "success": False,
-            "message": "Access denied"
-        }, 403
-
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
@@ -8366,14 +7439,6 @@ def project_expense_api(project_id):
             "success": False,
             "message": "Login required"
         }, 401
-
-    allowed_roles = ["Admin", "Project Manager"]
-
-    if session.get("role") not in allowed_roles:
-        return {
-            "success": False,
-            "message": "Access denied"
-        }, 403
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -8431,16 +7496,6 @@ def project_milestones_api(project_id):
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    if session.get("role") == "Client" and not client_has_project_access(
-        cursor, session["user_id"], project_id
-    ):
-        cursor.close()
-        connection.close()
-        return {
-            "success": False,
-            "message": "Access denied"
-        }, 403
-
     cursor.execute("""
         SELECT
             milestone_id,
@@ -8481,14 +7536,6 @@ def materials_api():
             "message": "Login required"
         }, 401
 
-    allowed_roles = ["Admin", "Project Manager", "Site Engineer"]
-
-    if session.get("role") not in allowed_roles:
-        return {
-            "success": False,
-            "message": "Access denied"
-        }, 403
-
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
@@ -8526,14 +7573,6 @@ def labour_api():
             "success": False,
             "message": "Login required"
         }, 401
-
-    allowed_roles = ["Admin", "Project Manager", "Site Engineer"]
-
-    if session.get("role") not in allowed_roles:
-        return {
-            "success": False,
-            "message": "Access denied"
-        }, 403
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
