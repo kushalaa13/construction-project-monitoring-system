@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Labour Attendance{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-calendar-check-fill me-2"></i>
+                Labour Attendance
+            </h2>
+
+            <p class="text-muted mb-0">
+                Track attendance and automatically calculated labour wages.
+            </p>
+        </div>
+
+        <a href="{{ url_for('add_attendance') }}" class="btn btn-primary">
+            <i class="bi bi-check2-square me-1"></i>
+            Mark Attendance
+        </a>
+
+    </div>
+
+    <!-- Summary -->
+    {% set ns = namespace(present=0, absent=0, half=0, wages=0) %}
+
+    {% for record in attendance %}
+
+        {% if record.attendance_status|upper == 'PRESENT' %}
+            {% set ns.present = ns.present + 1 %}
+        {% elif record.attendance_status|upper == 'ABSENT' %}
+            {% set ns.absent = ns.absent + 1 %}
+        {% elif record.attendance_status|upper == 'HALF_DAY' %}
+            {% set ns.half = ns.half + 1 %}
+        {% endif %}
+
+        {% set ns.wages = ns.wages + (record.wage_amount|default(0)|float) %}
+
+    {% endfor %}
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Present Records</small>
+                    <h3 class="fw-bold text-success mt-2 mb-0">{{ ns.present }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Half Day</small>
+                    <h3 class="fw-bold text-warning mt-2 mb-0">{{ ns.half }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Absent Records</small>
+                    <h3 class="fw-bold text-danger mt-2 mb-0">{{ ns.absent }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Recorded Labour Cost</small>
+                    <h3 class="fw-bold mt-2 mb-0">
+                        ₹{{ "{:,.0f}".format(ns.wages) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Attendance Table -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                <h5 class="fw-bold mb-0">
+                    Attendance Records
+                </h5>
+
+                <div style="min-width: 280px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input
+                            type="text"
+                            id="attendanceSearch"
+                            class="form-control"
+                            placeholder="Search worker, project or status..."
+                            onkeyup="filterAttendance()"
+                        >
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="card-body">
+
+            {% if attendance %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle" id="attendanceTable">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>#</th>
+                            <th>Date</th>
+                            <th>Worker</th>
+                            <th>Role</th>
+                            <th>Project</th>
+                            <th>Status</th>
+                            <th>Wage</th>
+                            <th>Remarks</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    {% for record in attendance %}
+
+                        <tr class="attendance-row">
+
+                            <td>{{ loop.index }}</td>
+
+                            <td>
+                                <strong>{{ record.attendance_date }}</strong>
+                            </td>
+
+                            <td>
+                                <strong>{{ record.worker_name }}</strong>
+                            </td>
+
+                            <td>
+                                {{ record.worker_role }}
+                            </td>
+
+                            <td>
+                                {{ record.project_name or 'Not Assigned' }}
+                            </td>
+
+                            <td>
+
+                                {% if record.attendance_status|upper == 'PRESENT' %}
+
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>
+                                        Present
+                                    </span>
+
+                                {% elif record.attendance_status|upper == 'HALF_DAY' %}
+
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-clock me-1"></i>
+                                        Half Day
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-x-circle me-1"></i>
+                                        Absent
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+                                <strong>
+                                    ₹{{ "{:,.0f}".format(record.wage_amount|default(0)|float) }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="text-muted">
+                                    {{ record.remarks or '—' }}
+                                </span>
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div id="noAttendanceResults" class="text-center py-4 d-none">
+                <i class="bi bi-search fs-1 text-muted"></i>
+                <h6 class="mt-3">No matching attendance records</h6>
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-5">
+
+                <i class="bi bi-calendar-x fs-1 text-muted"></i>
+
+                <h5 class="fw-bold mt-3">
+                    No Attendance Records
+                </h5>
+
+                <p class="text-muted">
+                    Mark attendance for active workers to start tracking labour costs.
+                </p>
+
+                <a href="{{ url_for('add_attendance') }}" class="btn btn-primary">
+                    <i class="bi bi-check2-square me-1"></i>
+                    Mark First Attendance
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function filterAttendance() {
+
+    const input = document.getElementById("attendanceSearch");
+    const filter = input.value.toLowerCase().trim();
+    const rows = document.querySelectorAll(".attendance-row");
+    const noResults = document.getElementById("noAttendanceResults");
+
+    let visible = 0;
+
+    rows.forEach(function(row) {
+
+        const text = row.innerText.toLowerCase();
+
+        if (text.includes(filter)) {
+            row.style.display = "";
+            visible++;
+        } else {
+            row.style.display = "none";
+        }
+
+    });
+
+    if (noResults) {
+        noResults.classList.toggle("d-none", visible !== 0);
+    }
+}
+</script>
+
+{% endblock %}

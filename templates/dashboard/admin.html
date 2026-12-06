@@ -1,0 +1,978 @@
+{% extends "base.html" %}
+
+{% block title %}
+Admin Dashboard | Sri Sai Builders
+{% endblock %}
+
+{% block extra_css %}
+
+<style>
+
+    .dashboard-page {
+        padding-bottom: 30px;
+    }
+
+    /* =========================
+       HEADER
+    ========================= */
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 28px;
+        gap: 20px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 30px;
+        font-weight: 800;
+        color: #172033;
+        margin: 0;
+        letter-spacing: -0.5px;
+    }
+
+    .dashboard-header p {
+        margin: 7px 0 0;
+        color: #7b8495;
+        font-size: 14px;
+    }
+
+    .date-box {
+        background: #ffffff;
+        border: 1px solid #e7eaf0;
+        border-radius: 12px;
+        padding: 10px 16px;
+        color: #596273;
+        font-size: 13px;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.04);
+    }
+
+    .date-box i {
+        color: #c9952e;
+        margin-right: 6px;
+    }
+
+
+    /* =========================
+       HERO
+    ========================= */
+
+    .admin-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        min-height: 225px;
+        padding: 32px;
+        margin-bottom: 28px;
+
+        background:
+            linear-gradient(
+                110deg,
+                rgba(20, 29, 45, 0.97),
+                rgba(29, 42, 63, 0.90)
+            ),
+            url("https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1600&q=85");
+
+        background-size: cover;
+        background-position: center;
+        color: white;
+
+        box-shadow: 0 15px 35px rgba(20, 29, 45, 0.16);
+    }
+
+    .admin-hero::after {
+        content: "";
+        position: absolute;
+        width: 260px;
+        height: 260px;
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 50%;
+        right: -80px;
+        top: -100px;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        max-width: 700px;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: rgba(201,149,46,0.16);
+        border: 1px solid rgba(201,149,46,0.30);
+        color: #f0c86a;
+        padding: 7px 13px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        margin-bottom: 17px;
+    }
+
+    .hero-content h2 {
+        font-size: 27px;
+        font-weight: 800;
+        margin-bottom: 9px;
+    }
+
+    .hero-content p {
+        color: rgba(255,255,255,0.72);
+        max-width: 620px;
+        font-size: 14px;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+
+    /* =========================
+       STAT CARDS
+    ========================= */
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 28px;
+    }
+
+    .stat-card {
+        background: #ffffff;
+        border: 1px solid #e8ebf0;
+        border-radius: 17px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-height: 115px;
+        transition: all 0.25s ease;
+        box-shadow: 0 7px 24px rgba(20,29,45,0.045);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(20,29,45,0.09);
+    }
+
+    .stat-icon {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .stat-card:nth-child(1) .stat-icon {
+        background: #eef4ff;
+        color: #3767d6;
+    }
+
+    .stat-card:nth-child(2) .stat-icon {
+        background: #edf9f1;
+        color: #299653;
+    }
+
+    .stat-card:nth-child(3) .stat-icon {
+        background: #fff5df;
+        color: #c58a20;
+    }
+
+    .stat-card:nth-child(4) .stat-icon {
+        background: #f5efff;
+        color: #8051c9;
+    }
+
+    .stat-label {
+        color: #858e9e;
+        font-size: 12px;
+        margin-bottom: 5px;
+    }
+
+    .stat-value {
+        color: #1c2638;
+        font-size: 25px;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+
+    /* =========================
+       MAIN GRID
+    ========================= */
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 22px;
+        margin-bottom: 24px;
+    }
+
+    .dashboard-card {
+        background: #ffffff;
+        border: 1px solid #e7eaf0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 7px 24px rgba(20,29,45,0.045);
+    }
+
+    .card-header-custom {
+        padding: 19px 21px;
+        border-bottom: 1px solid #edf0f4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .card-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 750;
+        color: #202a3b;
+    }
+
+    .card-title i {
+        color: #c9952e;
+        margin-right: 7px;
+    }
+
+    .card-link {
+        font-size: 12px;
+        font-weight: 600;
+        color: #b27d1e;
+        text-decoration: none;
+    }
+
+    .card-link:hover {
+        color: #8c6215;
+    }
+
+
+    /* =========================
+       PROJECT TABLE
+    ========================= */
+
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    .project-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .project-table th {
+        text-align: left;
+        padding: 13px 20px;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #939baa;
+        background: #fafbfc;
+        white-space: nowrap;
+    }
+
+    .project-table td {
+        padding: 15px 20px;
+        border-top: 1px solid #f0f2f5;
+        font-size: 12px;
+        color: #596273;
+        vertical-align: middle;
+    }
+
+    .project-name {
+        color: #202a3b;
+        font-weight: 700;
+    }
+
+    .project-location {
+        font-size: 11px;
+        color: #949cab;
+        margin-top: 3px;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .status-active {
+        background: #eaf8ef;
+        color: #238548;
+    }
+
+    .status-completed {
+        background: #edf3ff;
+        color: #3567c9;
+    }
+
+    .status-pending {
+        background: #fff5df;
+        color: #ad7717;
+    }
+
+    .status-default {
+        background: #f0f2f5;
+        color: #687180;
+    }
+
+
+    /* =========================
+       ACTIVITY
+    ========================= */
+
+    .activity-list {
+        padding: 5px 20px 12px;
+    }
+
+    .activity-item {
+        display: flex;
+        gap: 13px;
+        padding: 15px 0;
+        border-bottom: 1px solid #f0f2f5;
+    }
+
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+
+    .activity-icon {
+        width: 37px;
+        height: 37px;
+        min-width: 37px;
+        border-radius: 11px;
+        background: #f8f1e3;
+        color: #b78121;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .activity-content strong {
+        display: block;
+        color: #303a4b;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .activity-content span {
+        color: #929aa8;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+
+    /* =========================
+       QUICK ACTIONS
+    ========================= */
+
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        padding: 19px;
+    }
+
+    .quick-action {
+        text-decoration: none;
+        background: #fafbfc;
+        border: 1px solid #edf0f3;
+        border-radius: 13px;
+        padding: 17px 12px;
+        text-align: center;
+        transition: all 0.2s ease;
+    }
+
+    .quick-action:hover {
+        background: #fffaf0;
+        border-color: #ead39d;
+        transform: translateY(-2px);
+    }
+
+    .quick-action i {
+        display: block;
+        font-size: 22px;
+        color: #b98422;
+        margin-bottom: 8px;
+    }
+
+    .quick-action span {
+        font-size: 11px;
+        color: #4d5665;
+        font-weight: 650;
+    }
+
+
+    /* =========================
+       RESPONSIVE
+    ========================= */
+
+    @media (max-width: 1100px) {
+
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .quick-actions {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+    }
+
+
+    @media (max-width: 700px) {
+
+        .dashboard-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .dashboard-header h1 {
+            font-size: 25px;
+        }
+
+        .admin-hero {
+            padding: 25px;
+        }
+
+        .hero-content h2 {
+            font-size: 23px;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .quick-actions {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .project-table th,
+        .project-table td {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+
+    }
+
+</style>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="dashboard-page">
+
+    <!-- =========================
+         PAGE HEADER
+    ========================= -->
+
+    <div class="dashboard-header">
+
+        <div>
+
+            <h1>Admin Dashboard</h1>
+
+            <p>
+                Welcome back, {{ session.get("full_name", "Administrator") }}.
+                Here's an overview of your construction operations.
+            </p>
+
+        </div>
+
+        <div class="date-box">
+
+            <i class="bi bi-calendar3"></i>
+
+            <span id="currentDate"></span>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         HERO
+    ========================= -->
+
+    <div class="admin-hero">
+
+        <div class="hero-content">
+
+            <div class="hero-badge">
+
+                <i class="bi bi-shield-check"></i>
+
+                Administrator Access
+
+            </div>
+
+            <h2>
+                Manage Your Construction Operations
+            </h2>
+
+            <p>
+                Monitor projects, manage users, track milestones and
+                stay informed about the overall performance of
+                Sri Sai Builders from one centralized dashboard.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         STATISTICS
+    ========================= -->
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                <i class="bi bi-buildings-fill"></i>
+            </div>
+
+            <div>
+
+                <div class="stat-label">
+                    Total Projects
+                </div>
+
+                <div class="stat-value">
+                    {{ total_projects|default(0) }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+
+            <div>
+
+                <div class="stat-label">
+                    Total Users
+                </div>
+
+                <div class="stat-value">
+                    {{ total_users|default(0) }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                <i class="bi bi-flag-fill"></i>
+            </div>
+
+            <div>
+
+                <div class="stat-label">
+                    Milestones
+                </div>
+
+                <div class="stat-value">
+                    {{ total_milestones|default(0) }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                <i class="bi bi-bell-fill"></i>
+            </div>
+
+            <div>
+
+                <div class="stat-label">
+                    Notifications
+                </div>
+
+                <div class="stat-value">
+                    {{ notification_count|default(0) }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         PROJECTS + ACTIVITY
+    ========================= -->
+
+    <div class="content-grid">
+
+        <!-- PROJECTS -->
+
+        <div class="dashboard-card">
+
+            <div class="card-header-custom">
+
+                <h3 class="card-title">
+
+                    <i class="bi bi-buildings"></i>
+
+                    Recent Projects
+
+                </h3>
+
+                <a
+                    href="{{ url_for('projects') }}"
+                    class="card-link"
+                >
+                    View All
+                </a>
+
+            </div>
+
+
+            <div class="table-wrap">
+
+                <table class="project-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Project
+                            </th>
+
+                            <th>
+                                Location
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                            <th>
+                                End Date
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% if projects %}
+
+                            {% for project in projects[:5] %}
+
+                            <tr>
+
+                                <td>
+
+                                    <div class="project-name">
+                                        {{ project.project_name }}
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    <div>
+                                        {{ project.location|default("—") }}
+                                    </div>
+
+                                </td>
+
+                                <td>
+
+                                    {% set status = project.status|default("")|lower %}
+
+                                    {% if status == "active" or status == "ongoing" %}
+
+                                        <span class="status-badge status-active">
+                                            {{ project.status }}
+                                        </span>
+
+                                    {% elif status == "completed" %}
+
+                                        <span class="status-badge status-completed">
+                                            {{ project.status }}
+                                        </span>
+
+                                    {% elif status == "pending" %}
+
+                                        <span class="status-badge status-pending">
+                                            {{ project.status }}
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="status-badge status-default">
+                                            {{ project.status|default("Not Set") }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    {{ project.end_date|default("—") }}
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="4" class="text-center py-4">
+
+                                    <span class="text-muted">
+                                        No projects available.
+                                    </span>
+
+                                </td>
+
+                            </tr>
+
+                        {% endif %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACTIVITY -->
+
+        <div class="dashboard-card">
+
+            <div class="card-header-custom">
+
+                <h3 class="card-title">
+
+                    <i class="bi bi-activity"></i>
+
+                    Recent Activity
+
+                </h3>
+
+                <a
+                    href="{{ url_for('notifications') }}"
+                    class="card-link"
+                >
+                    Notifications
+                </a>
+
+            </div>
+
+
+            <div class="activity-list">
+
+                {% if notifications_list %}
+
+                    {% for item in notifications_list[:5] %}
+
+                    <div class="activity-item">
+
+                        <div class="activity-icon">
+
+                            <i class="bi bi-bell-fill"></i>
+
+                        </div>
+
+                        <div class="activity-content">
+
+                            <strong>
+                                {{ item.title|default("Notification") }}
+                            </strong>
+
+                            <span>
+                                {{ item.message|default("New activity available.") }}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="activity-item">
+
+                        <div class="activity-icon">
+
+                            <i class="bi bi-check2-circle"></i>
+
+                        </div>
+
+                        <div class="activity-content">
+
+                            <strong>
+                                All caught up
+                            </strong>
+
+                            <span>
+                                No recent notifications or activities.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         QUICK ACTIONS
+    ========================= -->
+
+    <div class="dashboard-card">
+
+        <div class="card-header-custom">
+
+            <h3 class="card-title">
+
+                <i class="bi bi-lightning-charge-fill"></i>
+
+                Quick Actions
+
+            </h3>
+
+        </div>
+
+
+        <div class="quick-actions">
+
+            <a
+                href="{{ url_for('users') }}"
+                class="quick-action"
+            >
+
+                <i class="bi bi-person-plus-fill"></i>
+
+                <span>
+                    Manage Users
+                </span>
+
+            </a>
+
+
+            <a
+                href="{{ url_for('projects') }}"
+                class="quick-action"
+            >
+
+                <i class="bi bi-building-add"></i>
+
+                <span>
+                    Manage Projects
+                </span>
+
+            </a>
+
+
+            <a
+                href="{{ url_for('milestones') }}"
+                class="quick-action"
+            >
+
+                <i class="bi bi-flag-fill"></i>
+
+                <span>
+                    View Milestones
+                </span>
+
+            </a>
+
+
+            <a
+                href="{{ url_for('reports') }}"
+                class="quick-action"
+            >
+
+                <i class="bi bi-file-earmark-bar-graph-fill"></i>
+
+                <span>
+                    Generate Reports
+                </span>
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const dateElement =
+            document.getElementById("currentDate");
+
+        if (dateElement) {
+
+            const today = new Date();
+
+            dateElement.textContent =
+                today.toLocaleDateString(
+                    "en-IN",
+                    {
+                        weekday: "short",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                    }
+                );
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}

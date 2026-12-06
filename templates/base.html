@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}
+        Sri Sai Builders
+        {% endblock %}
+    </title>
+
+    <!-- Bootstrap -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <!-- Bootstrap Icons -->
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    >
+
+    <!-- Google Font -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- Project CSS -->
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+    {% block extra_css %}
+    {% endblock %}
+
+
+    <style>
+
+        /* =========================================================
+           GLOBAL
+        ========================================================= */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Inter", sans-serif;
+            background: #f5f7fb;
+            color: #172033;
+        }
+
+
+        /* =========================================================
+           SIDEBAR
+        ========================================================= */
+
+        .sidebar {
+
+            position: fixed;
+
+            left: 0;
+            top: 0;
+            bottom: 0;
+
+            width: 270px;
+
+            background:
+                linear-gradient(
+                    180deg,
+                    #111827 0%,
+                    #172033 55%,
+                    #0f172a 100%
+                );
+
+            color: #ffffff;
+
+            z-index: 1100;
+
+            display: flex;
+            flex-direction: column;
+
+            box-shadow:
+                8px 0 30px rgba(15, 23, 42, 0.12);
+
+            transition:
+                transform 0.3s ease,
+                width 0.3s ease;
+        }
+
+
+        /* =========================================================
+           BRAND
+        ========================================================= */
+
+        .sidebar-brand {
+
+            height: 82px;
+
+            padding: 0 22px;
+
+            display: flex;
+            align-items: center;
+
+            gap: 13px;
+
+            border-bottom:
+                1px solid rgba(255,255,255,0.08);
+        }
+
+
+        .brand-icon {
+
+            width: 44px;
+            height: 44px;
+
+            border-radius: 13px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #d9a441,
+                    #f2c76d
+                );
+
+            color: #111827;
+
+            font-size: 21px;
+
+            box-shadow:
+                0 8px 22px rgba(217,164,65,0.25);
+        }
+
+
+        .brand-text h5 {
+
+            margin: 0;
+
+            font-size: 17px;
+
+            font-weight: 800;
+
+            letter-spacing: -0.3px;
+        }
+
+
+        .brand-text small {
+
+            display: block;
+
+            margin-top: 2px;
+
+            color: #9ca3af;
+
+            font-size: 10px;
+
+            font-weight: 600;
+
+            letter-spacing: 0.8px;
+
+            text-transform: uppercase;
+        }
+
+
+        /* =========================================================
+           SIDEBAR MENU
+        ========================================================= */
+
+        .sidebar-menu {
+
+            flex: 1;
+
+            overflow-y: auto;
+
+            padding:
+                18px 13px 12px;
+        }
+
+
+        .sidebar-menu::-webkit-scrollbar {
+            width: 4px;
+        }
+
+
+        .sidebar-menu::-webkit-scrollbar-thumb {
+
+            background:
+                rgba(255,255,255,0.15);
+
+            border-radius: 10px;
+        }
+
+
+        .menu-title {
+
+            padding:
+                12px 13px 8px;
+
+            color: #6f7c91;
+
+            font-size: 10px;
+
+            font-weight: 800;
+
+            letter-spacing: 1.1px;
+
+            text-transform: uppercase;
+        }
+
+
+        .sidebar-menu a {
+
+            position: relative;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+            min-height: 45px;
+
+            margin: 3px 0;
+
+            padding: 0 13px;
+
+            color: #aeb8c8;
+
+            text-decoration: none;
+
+            border-radius: 11px;
+
+            font-size: 13px;
+
+            font-weight: 600;
+
+            transition:
+                background 0.2s ease,
+                color 0.2s ease,
+                transform 0.2s ease;
+        }
+
+
+        .sidebar-menu a i {
+
+            width: 21px;
+
+            text-align: center;
+
+            font-size: 16px;
+
+            color: #8793a7;
+
+            transition: color 0.2s ease;
+        }
+
+
+        .sidebar-menu a:hover {
+
+            background:
+                rgba(255,255,255,0.07);
+
+            color: #ffffff;
+
+            transform: translateX(2px);
+        }
+
+
+        .sidebar-menu a:hover i {
+
+            color: #f0c567;
+        }
+
+
+        /* ACTIVE */
+
+        .sidebar-menu a.active {
+
+            color: #ffffff;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(217,164,65,0.20),
+                    rgba(217,164,65,0.07)
+                );
+
+            box-shadow:
+                inset 3px 0 0 #d9a441;
+        }
+
+
+        .sidebar-menu a.active i {
+
+            color: #f0c567;
+        }
+
+
+        .sidebar-menu a.active::after {
+
+            content: "";
+
+            position: absolute;
+
+            right: 10px;
+
+            width: 5px;
+            height: 5px;
+
+            border-radius: 50%;
+
+            background: #f0c567;
+        }
+
+
+        /* =========================================================
+           SIDEBAR BOTTOM
+        ========================================================= */
+
+        .sidebar-bottom {
+
+            padding:
+                12px 13px 16px;
+
+            border-top:
+                1px solid rgba(255,255,255,0.08);
+        }
+
+
+        .sidebar-bottom a {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+            min-height: 44px;
+
+            padding: 0 13px;
+
+            color: #aeb8c8;
+
+            text-decoration: none;
+
+            border-radius: 11px;
+
+            font-size: 13px;
+
+            font-weight: 600;
+
+            transition: 0.2s ease;
+        }
+
+
+        .sidebar-bottom a i {
+
+            width: 21px;
+
+            text-align: center;
+
+            font-size: 16px;
+        }
+
+
+        .sidebar-bottom a:hover {
+
+            background:
+                rgba(255,255,255,0.07);
+
+            color: #ffffff;
+        }
+
+
+        .sidebar-bottom .logout-link:hover {
+
+            background:
+                rgba(220,53,69,0.12);
+
+            color: #ff8f9a;
+        }
+
+
+        .sidebar-divider {
+
+            height: 1px;
+
+            margin:
+                7px 13px 8px;
+
+            background:
+                rgba(255,255,255,0.08);
+        }
+
+
+        /* =========================================================
+           MAIN AREA
+        ========================================================= */
+
+        .main-content {
+
+            min-height: 100vh;
+
+            margin-left: 270px;
+
+            transition:
+                margin-left 0.3s ease;
+        }
+
+
+        /* =========================================================
+           TOP NAVBAR
+        ========================================================= */
+
+        .top-navbar {
+
+            height: 82px;
+
+            padding:
+                0 28px;
+
+            background:
+                rgba(255,255,255,0.96);
+
+            border-bottom:
+                1px solid #e9edf3;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            position: sticky;
+
+            top: 0;
+
+            z-index: 1000;
+
+            backdrop-filter:
+                blur(12px);
+
+            box-shadow:
+                0 3px 15px rgba(15,23,42,0.035);
+        }
+
+
+        .navbar-left {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 15px;
+        }
+
+
+        .sidebar-toggle {
+
+            width: 42px;
+            height: 42px;
+
+            border: 1px solid #e5e9ef;
+
+            background: #ffffff;
+
+            color: #334155;
+
+            border-radius: 11px;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            font-size: 19px;
+
+            cursor: pointer;
+
+            transition: 0.2s ease;
+        }
+
+
+        .sidebar-toggle:hover {
+
+            background: #f8fafc;
+
+            border-color: #d5dce5;
+
+            transform: translateY(-1px);
+        }
+
+
+        .navbar-page-info {
+
+            display: flex;
+
+            flex-direction: column;
+        }
+
+
+        .navbar-company {
+
+            font-size: 11px;
+
+            font-weight: 700;
+
+            color: #9aa4b2;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.8px;
+        }
+
+
+        .navbar-role {
+
+            margin-top: 2px;
+
+            font-size: 15px;
+
+            font-weight: 750;
+
+            color: #172033;
+        }
+
+
+        /* =========================================================
+           USER AREA
+        ========================================================= */
+
+        .user-area {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 17px;
+        }
+
+
+        .notification-icon {
+
+            position: relative;
+
+            width: 41px;
+            height: 41px;
+
+            border-radius: 11px;
+
+            border: 1px solid #e7ebf0;
+
+            background: #ffffff;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            color: #4b5563;
+
+            cursor: pointer;
+
+            transition: 0.2s ease;
+        }
+
+
+        .notification-icon:hover {
+
+            background: #f8fafc;
+
+            color: #172033;
+
+            transform: translateY(-1px);
+        }
+
+
+        .notification-icon i {
+
+            font-size: 17px;
+        }
+
+
+        .notification-dot {
+
+            position: absolute;
+
+            top: 8px;
+            right: 8px;
+
+            width: 7px;
+            height: 7px;
+
+            border-radius: 50%;
+
+            background: #dc3545;
+
+            border: 2px solid #ffffff;
+        }
+
+
+        .user-info {
+
+            display: flex;
+
+            flex-direction: column;
+
+            text-align: right;
+        }
+
+
+        .user-info strong {
+
+            font-size: 13px;
+
+            font-weight: 750;
+
+            color: #172033;
+
+            white-space: nowrap;
+        }
+
+
+        .user-info small {
+
+            margin-top: 2px;
+
+            font-size: 10px;
+
+            color: #7b8493;
+
+            font-weight: 600;
+        }
+
+
+        .user-avatar {
+
+            width: 42px;
+            height: 42px;
+
+            border-radius: 50%;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #172033,
+                    #334155
+                );
+
+            color: #f3ca72;
+
+            font-size: 15px;
+
+            font-weight: 800;
+
+            border:
+                2px solid #f1f3f6;
+
+            box-shadow:
+                0 4px 12px rgba(15,23,42,0.10);
+        }
+
+
+        /* =========================================================
+           FLASH MESSAGES
+        ========================================================= */
+
+        .flash-container {
+
+            padding:
+                18px 28px 0;
+        }
+
+
+        .flash-container .alert {
+
+            border: none;
+
+            border-radius: 12px;
+
+            padding:
+                12px 16px;
+
+            font-size: 13px;
+
+            font-weight: 600;
+
+            box-shadow:
+                0 4px 15px rgba(15,23,42,0.05);
+        }
+
+
+        /* =========================================================
+           PAGE CONTENT
+        ========================================================= */
+
+        .page-content {
+
+            padding:
+                28px;
+        }
+
+
+        /* =========================================================
+           SIDEBAR COLLAPSED - DESKTOP
+        ========================================================= */
+
+        @media (min-width: 769px) {
+
+            body.sidebar-collapsed .sidebar {
+
+                transform:
+                    translateX(-100%);
+            }
+
+
+            body.sidebar-collapsed .main-content {
+
+                margin-left: 0;
+            }
+        }
+
+
+        /* =========================================================
+           MOBILE
+        ========================================================= */
+
+        @media (max-width: 768px) {
+
+            .sidebar {
+
+                transform:
+                    translateX(-100%);
+
+                width: 270px;
+
+                box-shadow:
+                    15px 0 40px rgba(0,0,0,0.18);
+            }
+
+
+            body.sidebar-open .sidebar {
+
+                transform:
+                    translateX(0);
+            }
+
+
+            .main-content {
+
+                margin-left: 0;
+            }
+
+
+            .top-navbar {
+
+                height: 70px;
+
+                padding:
+                    0 16px;
+            }
+
+
+            .navbar-page-info {
+
+                display: none;
+            }
+
+
+            .user-info {
+
+                display: none;
+            }
+
+
+            .user-area {
+
+                gap: 9px;
+            }
+
+
+            .page-content {
+
+                padding:
+                    20px 16px;
+            }
+
+
+            .flash-container {
+
+                padding:
+                    15px 16px 0;
+            }
+        }
+
+
+        /* =========================================================
+           VERY SMALL SCREENS
+        ========================================================= */
+
+        @media (max-width: 480px) {
+
+            .notification-icon {
+
+                width: 38px;
+                height: 38px;
+            }
+
+
+            .user-avatar {
+
+                width: 38px;
+                height: 38px;
+
+                font-size: 13px;
+            }
+
+
+            .sidebar-toggle {
+
+                width: 38px;
+                height: 38px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+{% if session.get("user_id") %}
+
+
+<!-- =========================================================
+     SIDEBAR
+========================================================= -->
+
+<div class="sidebar" id="sidebar">
+
+
+    <!-- BRAND -->
+
+    <div class="sidebar-brand">
+
+        <div class="brand-icon">
+
+            <i class="bi bi-buildings-fill"></i>
+
+        </div>
+
+        <div class="brand-text">
+
+            <h5>Sri Sai Builders</h5>
+
+            <small>Project Management</small>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         MENU
+    ====================================================== -->
+
+    <div class="sidebar-menu">
+
+
+        <!-- DASHBOARD -->
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="{% if request.endpoint == 'dashboard' %}active{% endif %}"
+        >
+
+            <i class="bi bi-grid-1x2-fill"></i>
+
+            <span>Dashboard</span>
+
+        </a>
+
+
+        <!-- =================================================
+             ADMIN
+        ================================================== -->
+
+        {% if session.get("role") == "Admin" %}
+
+
+        <div class="menu-title">
+            Administration
+        </div>
+
+
+        <a
+            href="{{ url_for('users') }}"
+            class="{% if request.endpoint == 'users' %}active{% endif %}"
+        >
+
+            <i class="bi bi-people-fill"></i>
+
+            <span>Users</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('projects') }}"
+            class="{% if request.endpoint == 'projects' %}active{% endif %}"
+        >
+
+            <i class="bi bi-buildings"></i>
+
+            <span>Projects</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('milestones') }}"
+            class="{% if request.endpoint == 'milestones' %}active{% endif %}"
+        >
+
+            <i class="bi bi-flag-fill"></i>
+
+            <span>Milestones</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('reports') }}"
+            class="{% if request.endpoint == 'reports' %}active{% endif %}"
+        >
+
+            <i class="bi bi-file-earmark-bar-graph-fill"></i>
+
+            <span>Reports</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('notifications') }}"
+            class="{% if request.endpoint == 'notifications' %}active{% endif %}"
+        >
+
+            <i class="bi bi-bell-fill"></i>
+
+            <span>Notifications</span>
+
+        </a>
+
+
+        <!-- =================================================
+             PROJECT MANAGER
+        ================================================== -->
+
+        {% elif session.get("role") == "Project Manager" %}
+
+
+        <div class="menu-title">
+            Project Management
+        </div>
+
+
+        <a
+            href="{{ url_for('projects') }}"
+            class="{% if request.endpoint == 'projects' %}active{% endif %}"
+        >
+
+            <i class="bi bi-buildings"></i>
+
+            <span>Projects</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('milestones') }}"
+            class="{% if request.endpoint == 'milestones' %}active{% endif %}"
+        >
+
+            <i class="bi bi-flag-fill"></i>
+
+            <span>Milestones</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('materials') }}"
+            class="{% if request.endpoint == 'materials' %}active{% endif %}"
+        >
+
+            <i class="bi bi-box-seam-fill"></i>
+
+            <span>Materials</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('labour') }}"
+            class="{% if request.endpoint == 'labour' %}active{% endif %}"
+        >
+
+            <i class="bi bi-person-workspace"></i>
+
+            <span>Labour</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('expenses') }}"
+            class="{% if request.endpoint == 'expenses' %}active{% endif %}"
+        >
+
+            <i class="bi bi-wallet2"></i>
+
+            <span>Budget & Expenses</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('reports') }}"
+            class="{% if request.endpoint == 'reports' %}active{% endif %}"
+        >
+
+            <i class="bi bi-file-earmark-bar-graph-fill"></i>
+
+            <span>Reports</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('notifications') }}"
+            class="{% if request.endpoint == 'notifications' %}active{% endif %}"
+        >
+
+            <i class="bi bi-bell-fill"></i>
+
+            <span>Notifications</span>
+
+        </a>
+
+
+        <!-- =================================================
+             SITE ENGINEER
+        ================================================== -->
+
+        {% elif session.get("role") == "Site Engineer" %}
+
+
+        <div class="menu-title">
+            Site Operations
+        </div>
+
+
+        <a
+            href="{{ url_for('projects') }}"
+            class="{% if request.endpoint == 'projects' %}active{% endif %}"
+        >
+
+            <i class="bi bi-buildings"></i>
+
+            <span>My Projects</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('progress') }}"
+            class="{% if request.endpoint == 'progress' %}active{% endif %}"
+        >
+
+            <i class="bi bi-calendar-check-fill"></i>
+
+            <span>Daily Progress</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('materials') }}"
+            class="{% if request.endpoint == 'materials' %}active{% endif %}"
+        >
+
+            <i class="bi bi-box-seam-fill"></i>
+
+            <span>Materials</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('labour') }}"
+            class="{% if request.endpoint == 'labour' %}active{% endif %}"
+        >
+
+            <i class="bi bi-people-fill"></i>
+
+            <span>Labour Attendance</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('notifications') }}"
+            class="{% if request.endpoint == 'notifications' %}active{% endif %}"
+        >
+
+            <i class="bi bi-bell-fill"></i>
+
+            <span>Notifications</span>
+
+        </a>
+
+
+        <!-- =================================================
+             CLIENT
+        ================================================== -->
+
+        {% elif session.get("role") == "Client" %}
+
+
+        <div class="menu-title">
+            My Project
+        </div>
+
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="{% if request.endpoint == 'dashboard' %}active{% endif %}"
+        >
+
+            <i class="bi bi-house-door-fill"></i>
+
+            <span>My Project</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('progress') }}"
+            class="{% if request.endpoint == 'progress' %}active{% endif %}"
+        >
+
+            <i class="bi bi-graph-up-arrow"></i>
+
+            <span>Progress</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('reports') }}"
+            class="{% if request.endpoint == 'reports' %}active{% endif %}"
+        >
+
+            <i class="bi bi-file-earmark-bar-graph-fill"></i>
+
+            <span>Reports</span>
+
+        </a>
+
+
+        <a
+            href="{{ url_for('notifications') }}"
+            class="{% if request.endpoint == 'notifications' %}active{% endif %}"
+        >
+
+            <i class="bi bi-bell-fill"></i>
+
+            <span>Notifications</span>
+
+        </a>
+
+
+        {% endif %}
+
+
+    </div>
+
+
+    <!-- =====================================================
+         BOTTOM MENU
+    ====================================================== -->
+
+    <div class="sidebar-bottom">
+
+
+        <a
+            href="{{ url_for('profile') }}"
+            class="{% if request.endpoint == 'profile' %}active{% endif %}"
+        >
+
+            <i class="bi bi-person-circle"></i>
+
+            <span>My Profile</span>
+
+        </a>
+
+
+        <div class="sidebar-divider"></div>
+
+
+        <a
+            href="{{ url_for('logout') }}"
+            class="logout-link"
+        >
+
+            <i class="bi bi-box-arrow-right"></i>
+
+            <span>Logout</span>
+
+        </a>
+
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     MAIN CONTENT
+========================================================= -->
+
+<div class="main-content" id="mainContent">
+
+
+    <!-- =====================================================
+         TOP NAVBAR
+    ====================================================== -->
+
+    <nav class="top-navbar">
+
+
+        <div class="navbar-left">
+
+
+            <button
+                type="button"
+                class="sidebar-toggle"
+                id="sidebarToggle"
+                onclick="toggleSidebar()"
+                aria-label="Toggle sidebar"
+            >
+
+                <i class="bi bi-list"></i>
+
+            </button>
+
+
+            <div class="navbar-page-info">
+
+                <span class="navbar-company">
+                    Sri Sai Builders
+                </span>
+
+                <span class="navbar-role">
+                    {{ session.get("role") }}
+                </span>
+
+            </div>
+
+
+        </div>
+
+
+        <!-- USER AREA -->
+
+        <div class="user-area">
+
+
+            <!-- NOTIFICATIONS -->
+
+            <div
+                class="notification-icon"
+                onclick="window.location.href='{{ url_for('notifications') }}'"
+                title="Notifications"
+            >
+
+                <i class="bi bi-bell"></i>
+
+                {% if notifications is defined and notifications|int > 0 %}
+
+                    <span class="notification-dot"></span>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- USER INFO -->
+
+            <div class="user-info">
+
+                <strong>
+                    {{ session.get("full_name") }}
+                </strong>
+
+                <small>
+                    {{ session.get("role") }}
+                </small>
+
+            </div>
+
+
+            <!-- AVATAR -->
+
+            <div
+                class="user-avatar"
+                title="{{ session.get('full_name') }}"
+            >
+
+                {{ session.get("full_name", "U")[0]|upper }}
+
+            </div>
+
+
+        </div>
+
+
+    </nav>
+
+
+
+    <!-- =====================================================
+         FLASH MESSAGES
+    ====================================================== -->
+
+    <div class="flash-container">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div
+                        class="alert alert-{{ category }} alert-dismissible fade show"
+                        role="alert"
+                    >
+
+                        {{ message }}
+
+                        <button
+                            type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                        ></button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+    </div>
+
+
+
+    <!-- =====================================================
+         PAGE CONTENT
+    ====================================================== -->
+
+    <main class="page-content">
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+
+</div>
+
+
+{% else %}
+
+
+    <!-- =====================================================
+         AUTH PAGES
+    ====================================================== -->
+
+    {% block auth_content %}
+    {% endblock %}
+
+
+{% endif %}
+
+
+
+<!-- =========================================================
+     BOOTSTRAP JS
+========================================================= -->
+
+<script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+
+
+<!-- =========================================================
+     SIDEBAR JAVASCRIPT
+========================================================= -->
+
+<script>
+
+function toggleSidebar() {
+
+    if (window.innerWidth <= 768) {
+
+        document.body.classList.toggle("sidebar-open");
+
+    } else {
+
+        document.body.classList.toggle("sidebar-collapsed");
+
+    }
+
+}
+
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function () {
+
+        const sidebarLinks =
+            document.querySelectorAll(".sidebar a");
+
+
+        sidebarLinks.forEach(
+            function (link) {
+
+                link.addEventListener(
+                    "click",
+                    function () {
+
+                        if (window.innerWidth <= 768) {
+
+                            document.body.classList.remove(
+                                "sidebar-open"
+                            );
+
+                        }
+
+                    }
+                );
+
+            }
+        );
+
+    }
+);
+
+
+window.addEventListener(
+    "resize",
+    function () {
+
+        if (window.innerWidth > 768) {
+
+            document.body.classList.remove(
+                "sidebar-open"
+            );
+
+        }
+
+    }
+);
+
+</script>
+
+
+{% block extra_js %}
+{% endblock %}
+
+
+</body>
+
+</html>

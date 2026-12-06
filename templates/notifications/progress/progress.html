@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Progress{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow me-2"></i>Daily Progress</h2>
+            <p class="text-muted mb-0">Track construction work and supporting site photographs.</p>
+        </div>
+        {% if session.get('role') in ['Admin', 'Project Manager', 'Site Engineer'] %}
+        <a href="{{ url_for('add_progress') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Add Daily Progress
+        </a>
+        {% endif %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-1">Progress Records</h5>
+                <small class="text-muted">Daily site updates with photo evidence.</small>
+            </div>
+            <span class="badge bg-primary">{{ progress|length }} Records</span>
+        </div>
+        <div class="card-body">
+            {% if progress %}
+            <div class="row g-4">
+                {% for item in progress %}
+                <div class="col-12">
+                    <div class="border rounded-3 p-3">
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h5 class="fw-bold mb-1">{{ item.project_name }}</h5>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-flag me-1"></i>{{ item.milestone_name or 'General Site Work' }}
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-primary fs-6">{{ item.completion_percentage or 0 }}%</span>
+                                </div>
+
+                                <div class="progress mb-3" style="height:8px;">
+                                    <div class="progress-bar" style="width:{{ item.completion_percentage or 0 }}%"></div>
+                                </div>
+
+                                <p class="mb-2"><strong>Work:</strong> {{ item.work_description }}</p>
+                                {% if item.remarks %}
+                                <p class="small text-muted mb-2"><strong>Remarks:</strong> {{ item.remarks }}</p>
+                                {% endif %}
+                                <div class="small text-muted">
+                                    <span class="me-3"><i class="bi bi-calendar3 me-1"></i>{{ item.progress_date }}</span>
+                                    <span><i class="bi bi-person me-1"></i>{{ item.engineer_name or 'Not specified' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-4">
+                                {% if item.photo_files %}
+                                <div class="small fw-semibold mb-2"><i class="bi bi-camera me-1"></i>Site Photos ({{ item.photo_files|length }})</div>
+                                <div class="row g-2">
+                                    {% for photo in item.photo_files[:4] %}
+                                    <div class="col-6">
+                                        <a href="{{ url_for('progress_photo', progress_id=item.progress_id, filename=photo) }}" target="_blank">
+                                            <img src="{{ url_for('progress_photo', progress_id=item.progress_id, filename=photo) }}"
+                                                 class="img-fluid rounded border"
+                                                 style="height:120px;width:100%;object-fit:cover;"
+                                                 alt="Site work photo">
+                                        </a>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="h-100 d-flex align-items-center justify-content-center border rounded bg-light text-muted p-4 text-center">
+                                    <div>
+                                        <i class="bi bi-camera-slash fs-2"></i>
+                                        <div class="small mt-2">No site photos uploaded</div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-clipboard-x display-4 text-muted"></i>
+                <h5 class="fw-bold mt-3">No Progress Records</h5>
+                <p class="text-muted">Start recording daily construction progress.</p>
+                {% if session.get('role') in ['Admin', 'Project Manager', 'Site Engineer'] %}
+                <a href="{{ url_for('add_progress') }}" class="btn btn-primary">Add First Progress</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

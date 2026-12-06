@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2>Milestone Management</h2>
+            <p class="text-muted">
+                Track project milestones and completion status.
+            </p>
+        </div>
+
+        {% if session.get("role") in [
+            "Admin",
+            "Project Manager",
+            "Site Engineer"
+        ] %}
+
+        <a
+            href="{{ url_for('add_milestone') }}"
+            class="btn btn-primary"
+        >
+            + Add Milestone
+        </a>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            {% if milestones %}
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Project</th>
+                            <th>Milestone</th>
+                            <th>Planned Start</th>
+                            <th>Planned End</th>
+                            <th>Completion</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for milestone in milestones %}
+
+                        <tr>
+
+                            <td>
+                                {{ milestone.milestone_id }}
+                            </td>
+
+                            <td>
+                                {{ milestone.project_name }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ milestone.milestone_name }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ milestone.planned_start_date or "-" }}
+                            </td>
+
+                            <td>
+                                {{ milestone.planned_end_date or "-" }}
+                            </td>
+
+                            <td style="min-width: 150px;">
+
+                                <div class="progress">
+
+                                    <div
+                                        class="progress-bar"
+                                        role="progressbar"
+                                        style="width: {{ milestone.completion_percentage or 0 }}%;"
+                                    >
+                                        {{ milestone.completion_percentage or 0 }}%
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td>
+
+                                {% if milestone.status == "COMPLETED" %}
+
+                                <span class="badge bg-success">
+                                    COMPLETED
+                                </span>
+
+                                {% elif milestone.status == "IN_PROGRESS" %}
+
+                                <span class="badge bg-primary">
+                                    IN PROGRESS
+                                </span>
+
+                                {% elif milestone.status == "DELAYED" %}
+
+                                <span class="badge bg-danger">
+                                    DELAYED
+                                </span>
+
+                                {% else %}
+
+                                <span class="badge bg-secondary">
+                                    NOT STARTED
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if session.get("role") in [
+                                    "Admin",
+                                    "Project Manager",
+                                    "Site Engineer"
+                                ] %}
+
+                                <a
+                                    href="{{ url_for('edit_milestone', milestone_id=milestone.milestone_id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    Edit
+                                </a>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-5">
+
+                <h5>No Milestones Found</h5>
+
+                <p class="text-muted">
+                    No milestones have been added yet.
+                </p>
+
+                <a
+                    href="{{ url_for('add_milestone') }}"
+                    class="btn btn-primary"
+                >
+                    Add First Milestone
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

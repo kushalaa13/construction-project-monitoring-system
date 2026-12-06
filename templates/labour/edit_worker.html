@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Worker{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <a href="{{ url_for('labour') }}" class="text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Labour
+        </a>
+
+        <h2 class="fw-bold mt-3 mb-1">
+            <i class="bi bi-pencil-square me-2"></i>
+            Edit Worker
+        </h2>
+
+        <p class="text-muted mb-0">
+            Update worker details, project assignment and wage information.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-9 col-lg-10">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">
+                        Worker Information
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form method="POST">
+
+                        <div class="row g-4">
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Worker Name <span class="text-danger">*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="worker_name"
+                                    class="form-control"
+                                    value="{{ worker.worker_name }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Worker Role <span class="text-danger">*</span>
+                                </label>
+
+                                <select name="worker_role" class="form-select" required>
+                                    {% for role in ["Mason", "Carpenter", "Electrician", "Plumber", "Helper", "Painter"] %}
+                                        <option
+                                            value="{{ role }}"
+                                            {% if worker.worker_role == role %}selected{% endif %}
+                                        >
+                                            {{ role }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Project
+                                </label>
+
+                                <select name="project_id" class="form-select">
+
+                                    <option value="">
+                                        Not Assigned
+                                    </option>
+
+                                    {% for project in projects %}
+                                        <option
+                                            value="{{ project.project_id }}"
+                                            {% if worker.project_id == project.project_id %}selected{% endif %}
+                                        >
+                                            {{ project.project_name }}
+                                        </option>
+                                    {% endfor %}
+
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Phone
+                                </label>
+
+                                <input
+                                    type="tel"
+                                    name="phone"
+                                    class="form-control"
+                                    value="{{ worker.phone or '' }}"
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Daily Wage
+                                </label>
+
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+
+                                    <input
+                                        type="number"
+                                        name="daily_wage"
+                                        class="form-control"
+                                        min="0"
+                                        step="0.01"
+                                        value="{{ worker.daily_wage or 0 }}"
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Joining Date
+                                </label>
+
+                                <input
+                                    type="date"
+                                    name="joining_date"
+                                    class="form-control"
+                                    value="{{ worker.joining_date or '' }}"
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    Status
+                                </label>
+
+                                <select name="status" class="form-select">
+
+                                    <option
+                                        value="ACTIVE"
+                                        {% if worker.status|upper == 'ACTIVE' %}selected{% endif %}
+                                    >
+                                        Active
+                                    </option>
+
+                                    <option
+                                        value="INACTIVE"
+                                        {% if worker.status|upper == 'INACTIVE' %}selected{% endif %}
+                                    >
+                                        Inactive
+                                    </option>
+
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Worker ID: #{{ worker.worker_id }}
+                            </small>
+
+                            <div class="d-flex gap-2">
+
+                                <a
+                                    href="{{ url_for('labour') }}"
+                                    class="btn btn-light border"
+                                >
+                                    Cancel
+                                </a>
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-primary"
+                                >
+                                    <i class="bi bi-save me-1"></i>
+                                    Save Changes
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

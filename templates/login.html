@@ -1,0 +1,1058 @@
+```html
+{% extends "base.html" %}
+
+{% block title %}
+Sri Sai Builders | Login
+{% endblock %}
+
+{% block auth_content %}
+
+<style>
+
+/* =========================================================
+   PAGE
+   ========================================================= */
+
+.auth-page {
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background:
+        linear-gradient(
+            115deg,
+            rgba(7, 15, 29, 0.94) 0%,
+            rgba(10, 23, 40, 0.78) 45%,
+            rgba(10, 18, 30, 0.88) 100%
+        ),
+        url("https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=2200&q=90");
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+}
+
+
+/* =========================================================
+   BACKGROUND DECORATION
+   ========================================================= */
+
+.auth-page::before {
+    content: "";
+    position: absolute;
+    width: 550px;
+    height: 550px;
+
+    border-radius: 50%;
+
+    border: 1px solid rgba(255,255,255,0.08);
+
+    top: -250px;
+    right: -180px;
+}
+
+.auth-page::after {
+    content: "";
+    position: absolute;
+    width: 450px;
+    height: 450px;
+
+    border-radius: 50%;
+
+    border: 1px solid rgba(245,158,11,0.12);
+
+    bottom: -230px;
+    left: -170px;
+}
+
+
+/* =========================================================
+   MAIN CONTAINER
+   ========================================================= */
+
+.auth-container {
+    width: 92%;
+    max-width: 1180px;
+
+    min-height: 650px;
+
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+
+    position: relative;
+    z-index: 2;
+
+    border-radius: 28px;
+
+    overflow: hidden;
+
+    background: rgba(255,255,255,0.08);
+
+    border: 1px solid rgba(255,255,255,0.16);
+
+    box-shadow:
+        0 35px 90px rgba(0,0,0,0.45),
+        0 10px 35px rgba(0,0,0,0.25);
+
+    backdrop-filter: blur(8px);
+
+    animation: pageEnter 0.7s ease;
+}
+
+
+@keyframes pageEnter {
+
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+/* =========================================================
+   LEFT BRAND SECTION
+   ========================================================= */
+
+.auth-brand {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    padding: 55px;
+
+    color: white;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(7,15,29,0.72),
+            rgba(7,15,29,0.30)
+        );
+}
+
+
+/* LOGO */
+
+.brand-top {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.brand-logo {
+    width: 58px;
+    height: 58px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 16px;
+
+    background: rgba(245,158,11,0.15);
+
+    border: 1px solid rgba(245,158,11,0.35);
+
+    color: #fbbf24;
+
+    font-size: 27px;
+
+    box-shadow:
+        0 8px 25px rgba(0,0,0,0.20);
+}
+
+.brand-name {
+    font-size: 18px;
+    font-weight: 800;
+
+    letter-spacing: 0.4px;
+}
+
+.brand-subtitle {
+    font-size: 11px;
+
+    margin-top: 3px;
+
+    letter-spacing: 2px;
+
+    color: rgba(255,255,255,0.55);
+
+    text-transform: uppercase;
+}
+
+
+/* HERO TEXT */
+
+.brand-content {
+    max-width: 590px;
+}
+
+.brand-label {
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    margin-bottom: 20px;
+
+    color: #fbbf24;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+    text-transform: uppercase;
+}
+
+.brand-label span {
+    width: 28px;
+    height: 2px;
+
+    background: #fbbf24;
+}
+
+
+.brand-content h1 {
+    margin: 0;
+
+    font-size: clamp(42px, 5vw, 68px);
+
+    line-height: 1.03;
+
+    font-weight: 850;
+
+    letter-spacing: -2px;
+
+    color: #ffffff;
+}
+
+.brand-content h1 span {
+    color: #fbbf24;
+}
+
+
+.brand-content p {
+    max-width: 520px;
+
+    margin: 22px 0 0;
+
+    font-size: 16px;
+
+    line-height: 1.8;
+
+    color: rgba(255,255,255,0.68);
+}
+
+
+/* FEATURES */
+
+.brand-features {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+    margin-top: 35px;
+}
+
+.feature {
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    padding: 10px 14px;
+
+    border-radius: 30px;
+
+    background: rgba(255,255,255,0.07);
+
+    border: 1px solid rgba(255,255,255,0.10);
+
+    color: rgba(255,255,255,0.82);
+
+    font-size: 12px;
+}
+
+.feature i {
+    color: #fbbf24;
+}
+
+
+/* BOTTOM */
+
+.brand-bottom {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 20px;
+
+    color: rgba(255,255,255,0.45);
+
+    font-size: 11px;
+
+    letter-spacing: 0.5px;
+}
+
+.brand-bottom-line {
+    flex: 1;
+
+    height: 1px;
+
+    background: rgba(255,255,255,0.12);
+}
+
+
+/* =========================================================
+   RIGHT LOGIN SECTION
+   ========================================================= */
+
+.auth-login {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 45px;
+
+    background:
+        rgba(255,255,255,0.96);
+}
+
+
+.login-box {
+    width: 100%;
+
+    max-width: 390px;
+}
+
+
+/* HEADER */
+
+.login-header {
+    margin-bottom: 32px;
+}
+
+.login-header .eyebrow {
+    color: #d97706;
+
+    font-size: 11px;
+
+    font-weight: 900;
+
+    letter-spacing: 2px;
+
+    text-transform: uppercase;
+
+    margin-bottom: 10px;
+}
+
+.login-header h2 {
+    margin: 0;
+
+    color: #0f172a;
+
+    font-size: 34px;
+
+    line-height: 1.15;
+
+    font-weight: 850;
+
+    letter-spacing: -1px;
+}
+
+.login-header p {
+    margin: 11px 0 0;
+
+    color: #64748b;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   FLASH MESSAGE
+   ========================================================= */
+
+.alert {
+    padding: 12px 14px;
+
+    border-radius: 11px;
+
+    margin-bottom: 20px;
+
+    font-size: 13px;
+}
+
+.alert-success {
+    background: #ecfdf5;
+
+    color: #047857;
+
+    border: 1px solid #a7f3d0;
+}
+
+.alert-danger {
+    background: #fef2f2;
+
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+}
+
+.alert-warning {
+    background: #fffbeb;
+
+    color: #b45309;
+
+    border: 1px solid #fde68a;
+}
+
+
+/* =========================================================
+   FORM
+   ========================================================= */
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: #334155;
+
+    font-size: 13px;
+
+    font-weight: 750;
+}
+
+.input-container {
+    position: relative;
+}
+
+.input-container > i {
+    position: absolute;
+
+    left: 16px;
+
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    color: #94a3b8;
+
+    font-size: 17px;
+
+    transition: 0.2s;
+
+    pointer-events: none;
+}
+
+.input-container input {
+    width: 100%;
+
+    height: 54px;
+
+    box-sizing: border-box;
+
+    padding:
+        0
+        48px
+        0
+        46px;
+
+    border-radius: 13px;
+
+    border: 1px solid #e2e8f0;
+
+    outline: none;
+
+    background: #f8fafc;
+
+    color: #0f172a;
+
+    font-size: 14px;
+
+    transition:
+        border 0.2s,
+        box-shadow 0.2s,
+        background 0.2s;
+}
+
+.input-container input:hover {
+    border-color: #cbd5e1;
+}
+
+.input-container input:focus {
+    background: white;
+
+    border-color: #f59e0b;
+
+    box-shadow:
+        0 0 0 4px rgba(245,158,11,0.12);
+}
+
+.input-container input:focus + i {
+    color: #d97706;
+}
+
+
+/* PASSWORD TOGGLE */
+
+.password-toggle {
+    position: absolute;
+
+    right: 15px;
+
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    border: none;
+
+    background: transparent;
+
+    color: #94a3b8;
+
+    cursor: pointer;
+
+    font-size: 16px;
+
+    padding: 5px;
+}
+
+.password-toggle:hover {
+    color: #475569;
+}
+
+
+/* =========================================================
+   LOGIN BUTTON
+   ========================================================= */
+
+.login-button {
+    width: 100%;
+
+    height: 55px;
+
+    margin-top: 8px;
+
+    border: none;
+
+    border-radius: 13px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #fbbf24,
+            #d97706
+        );
+
+    color: #111827;
+
+    font-size: 14px;
+
+    font-weight: 850;
+
+    letter-spacing: 0.2px;
+
+    cursor: pointer;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 10px;
+
+    box-shadow:
+        0 10px 25px rgba(217,119,6,0.22);
+
+    transition: all 0.25s ease;
+}
+
+.login-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 15px 30px rgba(217,119,6,0.30);
+}
+
+.login-button:active {
+    transform: translateY(0);
+}
+
+.login-button i {
+    font-size: 17px;
+}
+
+
+/* =========================================================
+   SECURITY NOTE
+   ========================================================= */
+
+.security-note {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    margin-top: 22px;
+
+    color: #94a3b8;
+
+    font-size: 11px;
+}
+
+.security-note i {
+    color: #22c55e;
+}
+
+
+/* =========================================================
+   REGISTER
+   ========================================================= */
+
+.login-footer {
+    margin-top: 28px;
+
+    padding-top: 22px;
+
+    border-top: 1px solid #e2e8f0;
+
+    text-align: center;
+
+    color: #64748b;
+
+    font-size: 13px;
+}
+
+.login-footer a {
+    color: #d97706;
+
+    font-weight: 800;
+
+    text-decoration: none;
+
+    margin-left: 4px;
+}
+
+.login-footer a:hover {
+    text-decoration: underline;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .auth-container {
+        grid-template-columns: 1fr;
+
+        max-width: 520px;
+
+        min-height: auto;
+    }
+
+    .auth-brand {
+        min-height: 420px;
+
+        padding: 40px;
+    }
+
+    .brand-bottom {
+        display: none;
+    }
+
+    .auth-login {
+        padding: 40px;
+    }
+}
+
+
+@media (max-width: 520px) {
+
+    .auth-page {
+        padding: 15px;
+
+        background-attachment: scroll;
+    }
+
+    .auth-container {
+        width: 100%;
+
+        border-radius: 20px;
+    }
+
+    .auth-brand {
+        min-height: 350px;
+
+        padding: 30px;
+    }
+
+    .brand-content h1 {
+        font-size: 40px;
+    }
+
+    .brand-content p {
+        font-size: 14px;
+    }
+
+    .brand-features {
+        display: none;
+    }
+
+    .auth-login {
+        padding: 30px 25px;
+    }
+
+    .login-header h2 {
+        font-size: 29px;
+    }
+}
+
+</style>
+
+
+<div class="auth-page">
+
+    <div class="auth-container">
+
+
+        <!-- =================================================
+             LEFT BRANDING
+             ================================================= -->
+
+        <section class="auth-brand">
+
+
+            <!-- TOP BRAND -->
+
+            <div class="brand-top">
+
+                <div class="brand-logo">
+                    <i class="bi bi-buildings-fill"></i>
+                </div>
+
+                <div>
+
+                    <div class="brand-name">
+                        Sri Sai Builders
+                    </div>
+
+                    <div class="brand-subtitle">
+                        Construction & Development
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- MAIN CONTENT -->
+
+            <div class="brand-content">
+
+                <div class="brand-label">
+                    <span></span>
+                    Project Management Portal
+                </div>
+
+                <h1>
+                    Building
+                    <br>
+                    <span>Tomorrow.</span>
+                </h1>
+
+                <p>
+                    A smarter way to monitor construction projects,
+                    track progress, manage resources and keep every
+                    project moving forward.
+                </p>
+
+
+                <div class="brand-features">
+
+                    <div class="feature">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        Project Tracking
+                    </div>
+
+                    <div class="feature">
+                        <i class="bi bi-bar-chart-line"></i>
+                        Progress Analytics
+                    </div>
+
+                    <div class="feature">
+                        <i class="bi bi-bell"></i>
+                        Smart Notifications
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- BOTTOM -->
+
+            <div class="brand-bottom">
+
+                <span>
+                    TRUST • QUALITY • PROGRESS
+                </span>
+
+                <div class="brand-bottom-line"></div>
+
+                <span>
+                    SRI SAI BUILDERS
+                </span>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             LOGIN
+             ================================================= -->
+
+        <section class="auth-login">
+
+            <div class="login-box">
+
+
+                <!-- HEADER -->
+
+                <div class="login-header">
+
+                    <div class="eyebrow">
+                        Secure Access
+                    </div>
+
+                    <h2>
+                        Welcome back
+                    </h2>
+
+                    <p>
+                        Sign in to continue to your
+                        project management dashboard.
+                    </p>
+
+                </div>
+
+
+                <!-- FLASH MESSAGES -->
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+
+                    {% if messages %}
+
+                        {% for category, message in messages %}
+
+                            <div class="alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                {% endwith %}
+
+
+                <!-- LOGIN FORM -->
+
+                <form
+                    method="POST"
+                    action="{{ url_for('login') }}"
+                >
+
+
+                    <!-- EMAIL -->
+
+                    <div class="form-group">
+
+                        <label for="email">
+                            Email Address
+                        </label>
+
+                        <div class="input-container">
+
+                            <i class="bi bi-envelope"></i>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                placeholder="Enter your email"
+                                autocomplete="email"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+
+                    <div class="form-group">
+
+                        <label for="password">
+                            Password
+                        </label>
+
+                        <div class="input-container">
+
+                            <i class="bi bi-lock"></i>
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                onclick="togglePassword()"
+                                aria-label="Show password"
+                            >
+                                <i
+                                    class="bi bi-eye"
+                                    id="passwordIcon"
+                                ></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- BUTTON -->
+
+                    <button
+                        type="submit"
+                        class="login-button"
+                    >
+
+                        <span>
+                            Sign In to Portal
+                        </span>
+
+                        <i class="bi bi-arrow-right"></i>
+
+                    </button>
+
+                </form>
+
+
+                <!-- SECURITY -->
+
+                <div class="security-note">
+
+                    <i class="bi bi-shield-check"></i>
+
+                    Secure access to your project dashboard
+
+                </div>
+
+
+                <!-- REGISTER -->
+
+                <div class="login-footer">
+
+                    Don't have an account?
+
+                    <a href="{{ url_for('register') }}">
+                        Create Account
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+
+<script>
+
+function togglePassword() {
+
+    const password =
+        document.getElementById("password");
+
+    const icon =
+        document.getElementById("passwordIcon");
+
+    if (password.type === "password") {
+
+        password.type = "text";
+
+        icon.classList.remove("bi-eye");
+
+        icon.classList.add("bi-eye-slash");
+
+    } else {
+
+        password.type = "password";
+
+        icon.classList.remove("bi-eye-slash");
+
+        icon.classList.add("bi-eye");
+
+    }
+
+}
+
+</script>
+
+{% endblock %}
+```

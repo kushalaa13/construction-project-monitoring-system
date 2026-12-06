@@ -1,0 +1,1499 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+
+<style>
+    .reports-page {
+        padding: 25px;
+        background: #f5f7fb;
+        min-height: 100vh;
+    }
+
+    .reports-header {
+        background: linear-gradient(135deg, #173b63, #2563a6);
+        color: white;
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 25px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    }
+
+    .reports-header h1 {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    .reports-header p {
+        margin: 8px 0 0;
+        opacity: 0.9;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.07);
+        border: 1px solid #e5e7eb;
+    }
+
+    .summary-card .icon {
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .summary-card h4 {
+        margin: 0;
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .summary-card .value {
+        font-size: 25px;
+        font-weight: 700;
+        color: #173b63;
+        margin-top: 7px;
+    }
+
+    .summary-card .small-text {
+        color: #6b7280;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .download-section,
+    .report-section,
+    .charts-section {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.07);
+        border: 1px solid #e5e7eb;
+    }
+
+    .section-title {
+        color: #173b63;
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0 0 7px;
+    }
+
+    .section-subtitle {
+        color: #6b7280;
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+
+    .download-buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .download-btn {
+        padding: 12px 20px;
+        border-radius: 10px;
+        text-decoration: none;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: 0.2s;
+    }
+
+    .pdf-btn {
+        background: #dc3545;
+    }
+
+    .pdf-btn:hover {
+        background: #b02a37;
+        color: white;
+    }
+
+    .excel-btn {
+        background: #198754;
+    }
+
+    .excel-btn:hover {
+        background: #146c43;
+        color: white;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 750px;
+    }
+
+    .report-table th {
+        background: #173b63;
+        color: white;
+        padding: 13px;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .report-table td {
+        padding: 13px;
+        border-bottom: 1px solid #e5e7eb;
+        color: #374151;
+        font-size: 13px;
+    }
+
+    .report-table tr:hover {
+        background: #f8fafc;
+    }
+
+    .progress-container {
+        width: 130px;
+        background: #e5e7eb;
+        height: 8px;
+        border-radius: 10px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 7px;
+    }
+
+    .progress-bar {
+        height: 100%;
+        background: #2563a6;
+        border-radius: 10px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .status-completed {
+        background: #d1fae5;
+        color: #047857;
+    }
+
+    .status-progress {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .status-delayed {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .low-stock {
+        background: #fee2e2;
+        color: #b91c1c;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .available-stock {
+        background: #d1fae5;
+        color: #047857;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+    }
+
+    .chart-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 18px;
+        background: #fafbfc;
+        min-height: 320px;
+    }
+
+    .chart-card h3 {
+        color: #374151;
+        font-size: 16px;
+        margin: 0 0 15px;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        height: 250px;
+    }
+
+    .labour-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    .labour-card {
+        padding: 20px;
+        border-radius: 14px;
+        border: 1px solid #e5e7eb;
+        background: #fafbfc;
+        text-align: center;
+    }
+
+    .labour-card .number {
+        font-size: 30px;
+        font-weight: 700;
+        color: #173b63;
+    }
+
+    .labour-card .label {
+        color: #6b7280;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 35px;
+        color: #9ca3af;
+    }
+
+    .text-danger {
+        color: #dc3545;
+        font-weight: 700;
+    }
+
+    .text-success {
+        color: #198754;
+        font-weight: 700;
+    }
+
+    @media (max-width: 1100px) {
+        .summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .reports-page {
+            padding: 15px;
+        }
+
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .labour-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .reports-header h1 {
+            font-size: 24px;
+        }
+    }
+</style>
+
+
+<div class="reports-page">
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <div class="reports-header">
+
+        <h1>📊 Reports & Analytics</h1>
+
+        <p>
+            Complete overview of construction projects, budget,
+            materials, labour and milestones.
+        </p>
+
+    </div>
+
+
+    <!-- =====================================================
+         SUMMARY CARDS
+    ====================================================== -->
+
+    <div class="summary-grid">
+
+        <div class="summary-card">
+
+            <div class="icon">🏗️</div>
+
+            <h4>Total Projects</h4>
+
+            <div class="value">
+                {{ total_projects|default(0) }}
+            </div>
+
+            <div class="small-text">
+                Projects in the system
+            </div>
+
+        </div>
+
+
+        <div class="summary-card">
+
+            <div class="icon">💰</div>
+
+            <h4>Total Budget</h4>
+
+            <div class="value">
+                ₹{{ "{:,.2f}".format(total_budget|default(0)|float) }}
+            </div>
+
+            <div class="small-text">
+                Allocated project budget
+            </div>
+
+        </div>
+
+
+        <div class="summary-card">
+
+            <div class="icon">💸</div>
+
+            <h4>Total Expenses</h4>
+
+            <div class="value">
+                ₹{{ "{:,.2f}".format(total_expenses|default(0)|float) }}
+            </div>
+
+            <div class="small-text">
+                {{ budget_utilization|default(0) }}% budget utilized
+            </div>
+
+        </div>
+
+
+        <div class="summary-card">
+
+            <div class="icon">📈</div>
+
+            <h4>Overall Progress</h4>
+
+            <div class="value">
+                {{ overall_progress|default(0) }}%
+            </div>
+
+            <div class="small-text">
+                Average milestone completion
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         DOWNLOAD REPORTS
+    ====================================================== -->
+
+    <div class="download-section">
+
+        <h2 class="section-title">
+            📥 Download Reports
+        </h2>
+
+        <p class="section-subtitle">
+            Download the complete construction monitoring report
+            for documentation and review.
+        </p>
+
+        <div class="download-buttons">
+
+            <a
+                href="/reports/pdf"
+                class="download-btn pdf-btn"
+            >
+                📄 Download PDF
+            </a>
+
+            <a
+                href="/reports/excel"
+                class="download-btn excel-btn"
+            >
+                📊 Download Excel
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         PROJECT PROGRESS
+    ====================================================== -->
+
+    <div
+        class="report-section"
+        id="project-progress"
+    >
+
+        <h2 class="section-title">
+            🏗️ Project Progress
+        </h2>
+
+        <p class="section-subtitle">
+            Current progress and financial status of every project.
+        </p>
+
+
+        <div class="table-container">
+
+            {% if project_reports %}
+
+            <table class="report-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Project</th>
+
+                        <th>Location</th>
+
+                        <th>Budget</th>
+
+                        <th>Expenses</th>
+
+                        <th>Progress</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for project in project_reports %}
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ project.project_name }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ project.location or '-' }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(project.budget|default(0)|float) }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(project.total_expenses|default(0)|float) }}
+                        </td>
+
+                        <td>
+
+                            <div class="progress-container">
+
+                                <div
+                                    class="progress-bar"
+                                    style="width: {{ project.progress_percentage|default(0)|float }}%;"
+                                ></div>
+
+                            </div>
+
+                            <strong>
+                                {{ "%.1f"|format(project.progress_percentage|default(0)|float) }}%
+                            </strong>
+
+                        </td>
+
+                        <td>
+
+                            {% set status = project.status|default('Unknown')|lower %}
+
+                            {% if 'completed' in status %}
+
+                                <span class="status-badge status-completed">
+                                    Completed
+                                </span>
+
+                            {% elif 'progress' in status or 'ongoing' in status %}
+
+                                <span class="status-badge status-progress">
+                                    {{ project.status }}
+                                </span>
+
+                            {% elif 'delay' in status %}
+
+                                <span class="status-badge status-delayed">
+                                    {{ project.status }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-badge status-pending">
+                                    {{ project.status or 'Pending' }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <div class="empty-state">
+                No project data available.
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         BUDGET & EXPENSES
+    ====================================================== -->
+
+    <div
+        class="report-section"
+        id="budget-expenses"
+    >
+
+        <h2 class="section-title">
+            💰 Budget & Expenses
+        </h2>
+
+        <p class="section-subtitle">
+            Monitor project budget allocation and expenditure.
+        </p>
+
+
+        <div class="table-container">
+
+            {% if project_reports %}
+
+            <table class="report-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Project</th>
+
+                        <th>Allocated Budget</th>
+
+                        <th>Total Expenses</th>
+
+                        <th>Remaining</th>
+
+                        <th>Utilization</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for project in project_reports %}
+
+                    {% set project_budget = project.budget|default(0)|float %}
+
+                    {% set project_expenses = project.total_expenses|default(0)|float %}
+
+                    {% set project_remaining = project_budget - project_expenses %}
+
+                    {% if project_budget > 0 %}
+
+                        {% set project_utilization = (project_expenses / project_budget * 100) %}
+
+                    {% else %}
+
+                        {% set project_utilization = 0 %}
+
+                    {% endif %}
+
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ project.project_name }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(project_budget) }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(project_expenses) }}
+                        </td>
+
+                        <td
+                            class="{% if project_remaining < 0 %}text-danger{% else %}text-success{% endif %}"
+                        >
+                            ₹{{ "{:,.2f}".format(project_remaining) }}
+                        </td>
+
+                        <td>
+                            {{ "%.1f"|format(project_utilization) }}%
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <div class="empty-state">
+                No budget information available.
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         MATERIALS
+    ====================================================== -->
+
+    <div
+        class="report-section"
+        id="materials"
+    >
+
+        <h2 class="section-title">
+            🧱 Materials Report
+        </h2>
+
+        <p class="section-subtitle">
+            Current material stock and low-stock monitoring.
+        </p>
+
+
+        <div class="table-container">
+
+            {% if material_reports %}
+
+            <table class="report-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Material</th>
+
+                        <th>Unit</th>
+
+                        <th>Current Quantity</th>
+
+                        <th>Minimum Quantity</th>
+
+                        <th>Stock Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for material in material_reports %}
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ material.material_name }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ material.unit }}
+                        </td>
+
+                        <td>
+                            {{ material.current_quantity }}
+                        </td>
+
+                        <td>
+                            {{ material.minimum_quantity }}
+                        </td>
+
+                        <td>
+
+                            {% if material.current_quantity|float <= material.minimum_quantity|float %}
+
+                                <span class="low-stock">
+                                    ⚠ Low Stock
+                                </span>
+
+                            {% else %}
+
+                                <span class="available-stock">
+                                    ✓ Available
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <div class="empty-state">
+                No material data available.
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         LABOUR
+    ====================================================== -->
+
+    <div
+        class="report-section"
+        id="labour"
+    >
+
+        <h2 class="section-title">
+            👷 Labour Report
+        </h2>
+
+        <p class="section-subtitle">
+            Current labour strength and today's attendance.
+        </p>
+
+
+        <div class="labour-grid">
+
+            <div class="labour-card">
+
+                <div class="number">
+                    {{ total_workers|default(0) }}
+                </div>
+
+                <div class="label">
+                    Active Workers
+                </div>
+
+            </div>
+
+
+            <div class="labour-card">
+
+                <div class="number">
+                    {{ present_workers|default(0) }}
+                </div>
+
+                <div class="label">
+                    Present Today
+                </div>
+
+            </div>
+
+
+            <div class="labour-card">
+
+                <div class="number">
+                    {{ absent_workers|default(0) }}
+                </div>
+
+                <div class="label">
+                    Absent Today
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         MILESTONES
+    ====================================================== -->
+
+    <div
+        class="report-section"
+        id="milestones"
+    >
+
+        <h2 class="section-title">
+            📅 Milestone Report
+        </h2>
+
+        <p class="section-subtitle">
+            Track milestone completion and construction deadlines.
+        </p>
+
+
+        <div class="table-container">
+
+            {% if milestone_reports %}
+
+            <table class="report-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Project</th>
+
+                        <th>Milestone</th>
+
+                        <th>Planned Start</th>
+
+                        <th>Planned End</th>
+
+                        <th>Completion</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for milestone in milestone_reports %}
+
+                    <tr>
+
+                        <td>
+                            {{ milestone.project_name }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ milestone.milestone_name }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ milestone.planned_start_date or '-' }}
+                        </td>
+
+                        <td>
+                            {{ milestone.planned_end_date or '-' }}
+                        </td>
+
+                        <td>
+
+                            {{ "%.1f"|format(
+                                milestone.completion_percentage|default(0)|float
+                            ) }}%
+
+                        </td>
+
+                        <td>
+
+                            {% set milestone_status =
+                                milestone.status|default('Pending')|lower
+                            %}
+
+                            {% if 'complete' in milestone_status %}
+
+                                <span class="status-badge status-completed">
+                                    {{ milestone.status }}
+                                </span>
+
+                            {% elif 'progress' in milestone_status or 'ongoing' in milestone_status %}
+
+                                <span class="status-badge status-progress">
+                                    {{ milestone.status }}
+                                </span>
+
+                            {% elif 'delay' in milestone_status %}
+
+                                <span class="status-badge status-delayed">
+                                    {{ milestone.status }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-badge status-pending">
+                                    {{ milestone.status or 'Pending' }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+            <div class="empty-state">
+                No milestone data available.
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         CHARTS
+    ====================================================== -->
+
+    <div
+        class="charts-section"
+        id="charts"
+    >
+
+        <h2 class="section-title">
+            📈 Charts & Analytics
+        </h2>
+
+        <p class="section-subtitle">
+            Visual representation of your construction project data.
+        </p>
+
+
+        <div class="charts-grid">
+
+
+            <!-- PROJECT PROGRESS -->
+
+            <div class="chart-card">
+
+                <h3>
+                    Project Progress
+                </h3>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="projectProgressChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- PROJECT STATUS -->
+
+            <div class="chart-card">
+
+                <h3>
+                    Project Status
+                </h3>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="projectStatusChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- BUDGET -->
+
+            <div class="chart-card">
+
+                <h3>
+                    Budget vs Expenses
+                </h3>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="budgetChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- MATERIAL -->
+
+            <div class="chart-card">
+
+                <h3>
+                    Material Stock
+                </h3>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="materialChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- MILESTONE STATUS -->
+
+            <div class="chart-card">
+
+                <h3>
+                    Milestone Status
+                </h3>
+
+                <div class="chart-wrapper">
+
+                    <canvas id="milestoneChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     CHART.JS
+========================================================= -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+<script>
+
+    // ========================================================
+    // DATA FROM FLASK
+    // ========================================================
+
+    const projectProgressLabels =
+        {{ project_progress_labels|default([])|tojson }};
+
+    const projectProgressValues =
+        {{ project_progress_values|default([])|tojson }};
+
+
+    const projectStatusLabels =
+        {{ project_status_labels|default([])|tojson }};
+
+    const projectStatusValues =
+        {{ project_status_values|default([])|tojson }};
+
+
+    const budgetLabels =
+        {{ budget_labels|default([])|tojson }};
+
+    const budgetValues =
+        {{ budget_values|default([])|tojson }};
+
+
+    const materialLabels =
+        {{ material_labels|default([])|tojson }};
+
+    const materialValues =
+        {{ material_values|default([])|tojson }};
+
+
+    const milestoneStatusLabels =
+        {{ milestone_status_labels|default([])|tojson }};
+
+    const milestoneStatusValues =
+        {{ milestone_status_values|default([])|tojson }};
+
+
+    // ========================================================
+    // PROJECT PROGRESS CHART
+    // ========================================================
+
+    const projectProgressCanvas =
+        document.getElementById(
+            "projectProgressChart"
+        );
+
+
+    if (
+        projectProgressCanvas &&
+        projectProgressLabels.length > 0
+    ) {
+
+        new Chart(
+            projectProgressCanvas,
+            {
+                type: "bar",
+
+                data: {
+
+                    labels:
+                        projectProgressLabels,
+
+                    datasets: [
+
+                        {
+                            label:
+                                "Completion %",
+
+                            data:
+                                projectProgressValues
+                        }
+
+                    ]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    scales: {
+
+                        y: {
+
+                            beginAtZero: true,
+
+                            max: 100,
+
+                            title: {
+
+                                display: true,
+
+                                text:
+                                    "Completion %"
+
+                            }
+
+                        }
+
+                    },
+
+                    plugins: {
+
+                        legend: {
+
+                            display: false
+
+                        }
+
+                    }
+
+                }
+
+            }
+        );
+
+    }
+
+
+    // ========================================================
+    // PROJECT STATUS CHART
+    // ========================================================
+
+    const projectStatusCanvas =
+        document.getElementById(
+            "projectStatusChart"
+        );
+
+
+    if (
+        projectStatusCanvas &&
+        projectStatusLabels.length > 0
+    ) {
+
+        new Chart(
+            projectStatusCanvas,
+            {
+                type: "doughnut",
+
+                data: {
+
+                    labels:
+                        projectStatusLabels,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "Projects",
+
+                            data:
+                                projectStatusValues
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false
+
+                }
+
+            }
+        );
+
+    }
+
+
+    // ========================================================
+    // BUDGET CHART
+    // ========================================================
+
+    const budgetCanvas =
+        document.getElementById(
+            "budgetChart"
+        );
+
+
+    if (budgetCanvas) {
+
+        new Chart(
+            budgetCanvas,
+            {
+                type: "bar",
+
+                data: {
+
+                    labels:
+                        budgetLabels,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "Amount",
+
+                            data:
+                                budgetValues
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    scales: {
+
+                        y: {
+
+                            beginAtZero: true
+
+                        }
+
+                    },
+
+                    plugins: {
+
+                        legend: {
+
+                            display: false
+
+                        }
+
+                    }
+
+                }
+
+            }
+        );
+
+    }
+
+
+    // ========================================================
+    // MATERIAL CHART
+    // ========================================================
+
+    const materialCanvas =
+        document.getElementById(
+            "materialChart"
+        );
+
+
+    if (
+        materialCanvas &&
+        materialLabels.length > 0
+    ) {
+
+        new Chart(
+            materialCanvas,
+            {
+                type: "bar",
+
+                data: {
+
+                    labels:
+                        materialLabels,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "Current Quantity",
+
+                            data:
+                                materialValues
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    scales: {
+
+                        y: {
+
+                            beginAtZero: true
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+    }
+
+
+    // ========================================================
+    // MILESTONE STATUS CHART
+    // ========================================================
+
+    const milestoneCanvas =
+        document.getElementById(
+            "milestoneChart"
+        );
+
+
+    if (
+        milestoneCanvas &&
+        milestoneStatusLabels.length > 0
+    ) {
+
+        new Chart(
+            milestoneCanvas,
+            {
+                type: "pie",
+
+                data: {
+
+                    labels:
+                        milestoneStatusLabels,
+
+                    datasets: [
+
+                        {
+
+                            label:
+                                "Milestones",
+
+                            data:
+                                milestoneStatusValues
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false
+
+                }
+
+            }
+
+        );
+
+    }
+
+</script>
+
+{% endblock %}

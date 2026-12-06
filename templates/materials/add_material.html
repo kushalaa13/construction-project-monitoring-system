@@ -1,0 +1,410 @@
+
+{% extends "base.html" %}
+
+{% block title %}Add Material{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2 class="fw-bold">
+                <i class="bi bi-box-seam-fill me-2"></i>
+                Add Material
+            </h2>
+
+            <p class="text-muted mb-0">
+                Add construction material and manage stock levels.
+            </p>
+        </div>
+
+        <a href="{{ url_for('materials') }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Materials
+
+        </a>
+
+    </div>
+
+
+    <div class="row">
+
+        <!-- FORM -->
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-primary text-white">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-plus-circle-fill me-2"></i>
+                        Material Information
+
+                    </h5>
+
+                </div>
+
+
+                <div class="card-body p-4">
+
+                    <form method="POST"
+                          action="{{ url_for('add_material') }}">
+
+
+                        <!-- PROJECT -->
+                        <div class="mb-3">
+
+                            <label for="project_id"
+                                   class="form-label fw-semibold">
+
+                                Project
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="project_id"
+                                name="project_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Project
+                                </option>
+
+                                {% for project in projects %}
+
+                                <option value="{{ project.project_id }}">
+
+                                    {{ project.project_name }}
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- MATERIAL NAME -->
+                        <div class="mb-3">
+
+                            <label for="material_name"
+                                   class="form-label fw-semibold">
+
+                                Material Name
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="material_name"
+                                name="material_name"
+                                placeholder="Enter material name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- UNIT -->
+                        <div class="mb-3">
+
+                            <label for="unit"
+                                   class="form-label fw-semibold">
+
+                                Unit
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="unit"
+                                name="unit"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Unit
+                                </option>
+
+                                <option value="kg">
+                                    Kilogram (kg)
+                                </option>
+
+                                <option value="ton">
+                                    Ton
+                                </option>
+
+                                <option value="bags">
+                                    Bags
+                                </option>
+
+                                <option value="pieces">
+                                    Pieces
+                                </option>
+
+                                <option value="cubic meter">
+                                    Cubic Meter
+                                </option>
+
+                                <option value="litre">
+                                    Litre
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- CURRENT QUANTITY -->
+                        <div class="mb-3">
+
+                            <label for="current_quantity"
+                                   class="form-label fw-semibold">
+
+                                Current Quantity
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="current_quantity"
+                                name="current_quantity"
+                                placeholder="Enter current quantity"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- MINIMUM QUANTITY -->
+                        <div class="mb-3">
+
+                            <label for="minimum_quantity"
+                                   class="form-label fw-semibold">
+
+                                Minimum Quantity
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="minimum_quantity"
+                                name="minimum_quantity"
+                                placeholder="Enter minimum stock level"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                            <small class="text-muted">
+
+                                Materials at or below this quantity
+                                will be marked as Low Stock.
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- SUPPLIER -->
+                        <div class="mb-4">
+
+                            <label for="supplier_id"
+                                   class="form-label fw-semibold">
+
+                                Supplier
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="supplier_id"
+                                name="supplier_id"
+                            >
+
+                                <option value="">
+                                    Select Supplier (Optional)
+                                </option>
+
+                                {% for supplier in suppliers %}
+
+                                <option value="{{ supplier.supplier_id }}">
+
+                                    {{ supplier.supplier_name }}
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BUTTONS -->
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a
+                                href="{{ url_for('materials') }}"
+                                class="btn btn-outline-secondary"
+                            >
+
+                                <i class="bi bi-x-circle me-1"></i>
+                                Cancel
+
+                            </a>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                            >
+
+                                <i class="bi bi-plus-circle me-1"></i>
+                                Add Material
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- INFORMATION -->
+        <div class="col-lg-4 mt-4 mt-lg-0">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+
+                        <i class="bi bi-info-circle-fill text-primary me-2"></i>
+                        Stock Management
+
+                    </h5>
+
+                    <p class="text-muted">
+
+                        Select the project and enter the material
+                        stock information.
+
+                    </p>
+
+                    <hr>
+
+
+                    <div class="mb-3">
+
+                        <i class="bi bi-building text-primary me-2"></i>
+
+                        <strong>Project</strong>
+
+                        <p class="text-muted small mb-0">
+                            Select the construction project.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <i class="bi bi-box-seam text-primary me-2"></i>
+
+                        <strong>Material</strong>
+
+                        <p class="text-muted small mb-0">
+                            Enter the material being used.
+                        </p>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <i class="bi bi-bar-chart text-warning me-2"></i>
+
+                        <strong>Stock Level</strong>
+
+                        <p class="text-muted small mb-0">
+                            Set current and minimum quantity.
+                        </p>
+
+                    </div>
+
+
+                    <div>
+
+                        <i class="bi bi-truck text-success me-2"></i>
+
+                        <strong>Supplier</strong>
+
+                        <p class="text-muted small mb-0">
+                            Supplier selection is optional.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- LOW STOCK INFO -->
+
+            <div class="card shadow-sm border-0 mt-3">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold">
+
+                        <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                        Low Stock Alert
+
+                    </h6>
+
+                    <p class="text-muted small mb-0">
+
+                        If the current quantity is equal to or
+                        below the minimum quantity, the material
+                        will automatically be displayed as
+                        <strong>Low Stock</strong>.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

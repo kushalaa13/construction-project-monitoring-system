@@ -1,0 +1,505 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .progress-page {
+        max-width: 920px;
+        margin: 30px auto;
+        padding: 0 15px;
+    }
+
+    .progress-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        border: 1px solid #e9ecef;
+    }
+
+    .progress-header {
+        padding: 24px 28px;
+        background: linear-gradient(135deg, #0d6efd, #2563eb);
+        color: white;
+    }
+
+    .progress-header h2 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+    }
+
+    .progress-header p {
+        margin: 6px 0 0;
+        opacity: 0.9;
+        font-size: 14px;
+    }
+
+    .progress-body {
+        padding: 28px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 7px;
+        color: #343a40;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 44px;
+        border-radius: 8px;
+        border: 1px solid #ced4da;
+    }
+
+    textarea.form-control {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+    .photo-upload-box {
+        margin-top: 8px;
+        border: 2px dashed #9ec5fe;
+        background: #f4f8ff;
+        border-radius: 14px;
+        padding: 24px;
+        text-align: center;
+        transition: 0.2s ease;
+    }
+
+    .photo-upload-box:hover {
+        border-color: #0d6efd;
+        background: #eef5ff;
+    }
+
+    .photo-icon {
+        font-size: 38px;
+        margin-bottom: 8px;
+    }
+
+    .photo-upload-box h5 {
+        margin-bottom: 6px;
+        font-weight: 700;
+    }
+
+    .photo-upload-box p {
+        color: #6c757d;
+        font-size: 13px;
+        margin-bottom: 15px;
+    }
+
+    .photo-upload-box input[type="file"] {
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    .photo-note {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #6c757d;
+    }
+
+    #photoPreview {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 14px;
+        margin-top: 20px;
+    }
+
+    .preview-item {
+        position: relative;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 6px;
+        overflow: hidden;
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 7px;
+        display: block;
+    }
+
+    .preview-name {
+        font-size: 11px;
+        color: #495057;
+        padding: 7px 3px 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .section-title {
+        margin-top: 24px;
+        margin-bottom: 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e9ecef;
+        font-weight: 700;
+        color: #212529;
+    }
+
+    .required {
+        color: #dc3545;
+    }
+
+    .button-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 28px;
+    }
+
+    .button-row .btn {
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+        .progress-page {
+            margin: 15px auto;
+        }
+
+        .progress-body {
+            padding: 20px;
+        }
+
+        .progress-header {
+            padding: 20px;
+        }
+
+        .button-row {
+            flex-direction: column;
+        }
+
+        .button-row .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="progress-page">
+
+    <div class="progress-card">
+
+        <div class="progress-header">
+            <h2>📋 Add Daily Progress</h2>
+            <p>Record the construction work completed during the day.</p>
+        </div>
+
+        <div class="progress-body">
+
+            <form
+                method="POST"
+                action="{{ url_for('add_progress') }}"
+                enctype="multipart/form-data"
+            >
+
+                <!-- PROJECT -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Project <span class="required">*</span>
+                    </label>
+
+                    <select
+                        name="project_id"
+                        id="project_id"
+                        class="form-select"
+                        required
+                    >
+                        <option value="">Select Project</option>
+
+                        {% for project in projects %}
+                            <option value="{{ project.project_id }}">
+                                {{ project.project_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- MILESTONE -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Milestone
+                    </label>
+
+                    <select
+                        name="milestone_id"
+                        id="milestone_id"
+                        class="form-select"
+                    >
+                        <option value="">Select Milestone</option>
+
+                        {% for milestone in milestones %}
+                            <option
+                                value="{{ milestone.milestone_id }}"
+                                data-project="{{ milestone.project_id }}"
+                            >
+                                {{ milestone.milestone_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <small class="text-muted">
+                        Select the milestone related to this work.
+                    </small>
+                </div>
+
+                <!-- SITE ENGINEER -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Site Engineer <span class="required">*</span>
+                    </label>
+
+                    <select
+                        name="engineer_id"
+                        id="engineer_id"
+                        class="form-select"
+                        {% if session.get('role') == 'Site Engineer' %}disabled{% endif %}
+                        required
+                    >
+                        <option value="">Select Site Engineer</option>
+
+                        {% for engineer in engineers %}
+                            <option
+                                value="{{ engineer.user_id }}"
+                                {% if session.get('role') == 'Site Engineer' and engineer.user_id == session.get('user_id') %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ engineer.full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    {% if session.get('role') == 'Site Engineer' %}
+                        <input
+                            type="hidden"
+                            name="engineer_id"
+                            value="{{ session.get('user_id') }}"
+                        >
+                        <small class="text-muted">
+                            You are automatically selected as the Site Engineer.
+                        </small>
+                    {% endif %}
+                </div>
+
+                <!-- DATE -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Progress Date <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="date"
+                        name="progress_date"
+                        id="progress_date"
+                        class="form-control"
+                        required
+                    >
+                </div>
+
+                <!-- DESCRIPTION -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Work Description <span class="required">*</span>
+                    </label>
+
+                    <textarea
+                        name="work_description"
+                        id="work_description"
+                        class="form-control"
+                        placeholder="Describe the construction work completed today..."
+                        required
+                    ></textarea>
+                </div>
+
+                <!-- COMPLETION -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Completion Percentage
+                    </label>
+
+                    <div class="input-group">
+                        <input
+                            type="number"
+                            name="completion_percentage"
+                            id="completion_percentage"
+                            class="form-control"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            value="0"
+                        >
+                        <span class="input-group-text">%</span>
+                    </div>
+                </div>
+
+                <!-- REMARKS -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Remarks
+                    </label>
+
+                    <textarea
+                        name="remarks"
+                        id="remarks"
+                        class="form-control"
+                        placeholder="Enter additional remarks or observations..."
+                    ></textarea>
+                </div>
+
+                <!-- SITE PHOTOS -->
+                <div class="section-title">
+                    📸 Work Photos / Site Photos
+                </div>
+
+                <div class="photo-upload-box">
+
+                    <div class="photo-icon">📷</div>
+
+                    <h5>Upload Photos of Completed Work</h5>
+
+                    <p>
+                        Upload clear photos of the construction work completed at the site.
+                    </p>
+
+                    <input
+                        type="file"
+                        name="work_photos"
+                        id="work_photos"
+                        class="form-control"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        multiple
+                    >
+
+                    <div class="photo-note">
+                        Maximum 5 photos per progress entry.
+                        Allowed formats: JPG, JPEG, PNG and WEBP.
+                    </div>
+
+                </div>
+
+                <!-- PHOTO PREVIEW -->
+                <div id="photoPreview"></div>
+
+                <!-- BUTTONS -->
+                <div class="button-row">
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >
+                        💾 Save Daily Progress
+                    </button>
+
+                    <a
+                        href="{{ url_for('progress') }}"
+                        class="btn btn-secondary"
+                    >
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set today's date automatically.
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const dateInput = document.getElementById("progress_date");
+
+        if (dateInput && !dateInput.value) {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, "0");
+            const day = String(today.getDate()).padStart(2, "0");
+
+            dateInput.value = `${year}-${month}-${day}`;
+        }
+
+    });
+
+
+    // Show only milestones belonging to the selected project.
+    document.getElementById("project_id").addEventListener("change", function () {
+
+        const selectedProject = this.value;
+        const milestoneSelect = document.getElementById("milestone_id");
+        const options = milestoneSelect.querySelectorAll("option");
+
+        milestoneSelect.value = "";
+
+        options.forEach(function (option, index) {
+
+            if (index === 0) {
+                option.style.display = "";
+                return;
+            }
+
+            const projectId = option.getAttribute("data-project");
+
+            if (!selectedProject || projectId === selectedProject) {
+                option.style.display = "";
+            } else {
+                option.style.display = "none";
+            }
+
+        });
+
+    });
+
+
+    // Preview selected site photos.
+    document.getElementById("work_photos").addEventListener("change", function () {
+
+        const preview = document.getElementById("photoPreview");
+
+        preview.innerHTML = "";
+
+        const files = Array.from(this.files);
+
+        if (files.length > 5) {
+            alert("You can upload a maximum of 5 photos.");
+            this.value = "";
+            return;
+        }
+
+        files.forEach(function (file) {
+
+            if (!file.type.startsWith("image/")) {
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function (event) {
+
+                const item = document.createElement("div");
+                item.className = "preview-item";
+
+                item.innerHTML = `
+                    <img src="${event.target.result}" alt="Site Work Photo">
+                    <div class="preview-name" title="${file.name}">
+                        ${file.name}
+                    </div>
+                `;
+
+                preview.appendChild(item);
+            };
+
+            reader.readAsDataURL(file);
+
+        });
+
+    });
+</script>
+
+{% endblock %}

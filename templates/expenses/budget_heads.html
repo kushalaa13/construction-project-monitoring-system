@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h2>Budget Heads</h2>
+
+            <p class="text-muted">
+                Manage allocated budgets for each project
+            </p>
+
+        </div>
+
+        <a
+            href="{{ url_for('add_budget_head') }}"
+            class="btn btn-primary">
+
+            + Add Budget Head
+
+        </a>
+
+    </div>
+
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover">
+
+                    <thead class="table-dark">
+
+                        <tr>
+
+                            <th>ID</th>
+                            <th>Project</th>
+                            <th>Budget Head</th>
+                            <th>Allocated</th>
+                            <th>Spent</th>
+                            <th>Remaining</th>
+                            <th>Utilization</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    {% for head in heads %}
+
+                        <tr>
+
+                            <td>
+                                {{ head.budget_head_id }}
+                            </td>
+
+                            <td>
+                                {{ head.project_name }}
+                            </td>
+
+                            <td>
+                                {{ head.head_name }}
+                            </td>
+
+                            <td>
+                                ₹{{ "{:,.2f}".format(head.allocated_amount) }}
+                            </td>
+
+                            <td>
+                                ₹{{ "{:,.2f}".format(head.spent_amount) }}
+                            </td>
+
+                            <td>
+
+                                {% if head.remaining_amount >= 0 %}
+
+                                    <span class="text-success">
+
+                                        ₹{{ "{:,.2f}".format(head.remaining_amount) }}
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="text-danger">
+
+                                        ₹{{ "{:,.2f}".format(head.remaining_amount) }}
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {{ "%.1f"|format(head.utilization) }}%
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td
+                                colspan="7"
+                                class="text-center text-muted">
+
+                                No budget heads found.
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

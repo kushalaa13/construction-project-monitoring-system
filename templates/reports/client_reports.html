@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">My Project Report</h2>
+            <p class="text-muted mb-0">
+                Project progress and site updates available for your project.
+            </p>
+        </div>
+    </div>
+
+    {% if not client_projects %}
+    <div class="alert alert-info">
+        No project has been assigned to your account yet.
+    </div>
+    {% endif %}
+
+    <!-- CLIENT PROJECT SUMMARY -->
+    <div class="row g-4 mb-4">
+        {% for project in client_projects %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                        <div>
+                            <h4 class="fw-bold mb-2">{{ project.project_name }}</h4>
+                            <div class="text-muted">
+                                <i class="bi bi-geo-alt"></i>
+                                {{ project.location or "Location not available" }}
+                            </div>
+                        </div>
+
+                        <span class="badge
+                            {% if project.status|upper == 'COMPLETED' %}
+                                bg-success
+                            {% elif project.status|upper == 'ONGOING' %}
+                                bg-primary
+                            {% else %}
+                                bg-secondary
+                            {% endif %}
+                            px-3 py-2">
+                            {{ project.status or "Not Available" }}
+                        </span>
+                    </div>
+
+                    <hr>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Start Date</small>
+                            <strong>{{ project.start_date or "Not available" }}</strong>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Expected End Date</small>
+                            <strong>{{ project.end_date or "Not available" }}</strong>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">Overall Progress</small>
+                            <strong>{{ "%.1f"|format(project.progress_percentage or 0) }}%</strong>
+                        </div>
+                    </div>
+
+                    <div class="progress mt-3" style="height: 12px;">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             style="width: {{ project.progress_percentage or 0 }}%;">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- MILESTONES -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-3">
+                <i class="bi bi-check2-square"></i> Milestone Progress
+            </h4>
+
+            {% if client_milestones %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Milestone</th>
+                            <th>Project</th>
+                            <th>Progress</th>
+                            <th>Status</th>
+                            <th>Planned End</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for milestone in client_milestones %}
+                        <tr>
+                            <td class="fw-semibold">{{ milestone.milestone_name }}</td>
+                            <td>{{ milestone.project_name }}</td>
+                            <td style="min-width: 180px;">
+                                <div class="d-flex justify-content-between">
+                                    <span>{{ "%.1f"|format(milestone.completion_percentage or 0) }}%</span>
+                                </div>
+                                <div class="progress" style="height: 7px;">
+                                    <div class="progress-bar"
+                                         style="width: {{ milestone.completion_percentage or 0 }}%;">
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {{ milestone.status or "Not Available" }}
+                                </span>
+                            </td>
+                            <td>{{ milestone.planned_end_date or "Not available" }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No milestone updates available.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- DAILY SITE PROGRESS -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-3">
+                <i class="bi bi-calendar-check"></i> Recent Site Progress
+            </h4>
+
+            {% if client_progress %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Project</th>
+                            <th>Work Update</th>
+                            <th>Progress</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in client_progress %}
+                        <tr>
+                            <td>{{ item.progress_date or "—" }}</td>
+                            <td>{{ item.project_name }}</td>
+                            <td>{{ item.work_description or "—" }}</td>
+                            <td>
+                                <span class="fw-semibold">
+                                    {{ "%.1f"|format(item.completion_percentage or 0) }}%
+                                </span>
+                            </td>
+                            <td>{{ item.remarks or "—" }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No daily progress updates available.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="alert alert-secondary mt-4 mb-0">
+        <strong>Client view:</strong>
+        This report shows only project status, dates, progress, milestones,
+        and site updates. Financial and internal management information is not
+        displayed.
+    </div>
+
+</div>
+{% endblock %}

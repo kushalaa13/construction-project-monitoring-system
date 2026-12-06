@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+<!-- PAGE HEADER -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+
+        <h2 class="fw-bold">
+            <i class="bi bi-pencil-square me-2"></i>
+            Edit User
+        </h2>
+
+        <p class="text-muted mb-0">
+            Update user account information and status.
+        </p>
+
+    </div>
+
+
+    <a href="{{ url_for('users') }}"
+       class="btn btn-outline-secondary">
+
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to Users
+
+    </a>
+
+</div>
+
+
+<div class="row">
+
+    <!-- EDIT FORM -->
+    <div class="col-lg-8">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-primary text-white">
+
+                <h5 class="mb-0">
+
+                    <i class="bi bi-person-vcard me-2"></i>
+                    User Information
+
+                </h5>
+
+            </div>
+
+
+            <div class="card-body p-4">
+
+                <form method="POST"
+                      action="{{ url_for('edit_user', user_id=user.user_id) }}">
+
+
+                    <!-- FULL NAME -->
+                    <div class="mb-3">
+
+                        <label for="full_name"
+                               class="form-label fw-semibold">
+
+                            Full Name
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="full_name"
+                            name="full_name"
+                            value="{{ user.full_name }}"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- EMAIL -->
+                    <div class="mb-3">
+
+                        <label for="email"
+                               class="form-label fw-semibold">
+
+                            Email Address
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input
+                            type="email"
+                            class="form-control"
+                            id="email"
+                            name="email"
+                            value="{{ user.email }}"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- PHONE -->
+                    <div class="mb-3">
+
+                        <label for="phone"
+                               class="form-label fw-semibold">
+
+                            Phone Number
+
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="phone"
+                            name="phone"
+                            value="{{ user.phone or '' }}"
+                        >
+
+                    </div>
+
+
+                    <!-- ROLE -->
+                    <div class="mb-3">
+
+                        <label for="role"
+                               class="form-label fw-semibold">
+
+                            Role
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="role"
+                            name="role"
+                            required
+                        >
+
+                            <option value="Admin"
+                                {% if user.role == "Admin" %}selected{% endif %}>
+                                Admin
+                            </option>
+
+                            <option value="Project Manager"
+                                {% if user.role == "Project Manager" %}selected{% endif %}>
+                                Project Manager
+                            </option>
+
+                            <option value="Site Engineer"
+                                {% if user.role == "Site Engineer" %}selected{% endif %}>
+                                Site Engineer
+                            </option>
+
+                            <option value="Client"
+                                {% if user.role == "Client" %}selected{% endif %}>
+                                Client
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- STATUS -->
+                    <div class="mb-4">
+
+                        <label for="status"
+                               class="form-label fw-semibold">
+
+                            Account Status
+
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="status"
+                            name="status"
+                        >
+
+                            <option value="Active"
+                                {% if user.status == "Active" %}selected{% endif %}>
+                                Active
+                            </option>
+
+                            <option value="Inactive"
+                                {% if user.status == "Inactive" %}selected{% endif %}>
+                                Inactive
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- BUTTONS -->
+                    <div class="d-flex justify-content-end gap-2">
+
+                        <a
+                            href="{{ url_for('users') }}"
+                            class="btn btn-outline-secondary"
+                        >
+
+                            <i class="bi bi-x-circle me-1"></i>
+                            Cancel
+
+                        </a>
+
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                        >
+
+                            <i class="bi bi-check-circle me-1"></i>
+                            Save Changes
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- INFORMATION CARD -->
+    <div class="col-lg-4 mt-4 mt-lg-0">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-3">
+
+                    <i class="bi bi-info-circle-fill text-primary me-2"></i>
+                    Account Details
+
+                </h5>
+
+
+                <p class="text-muted">
+
+                    You can update the user's name, email,
+                    phone number, role and account status.
+
+                </p>
+
+
+                <hr>
+
+
+                <p class="mb-2">
+
+                    <strong>User ID:</strong>
+                    {{ user.user_id }}
+
+                </p>
+
+
+                <p class="mb-0">
+
+                    <strong>Created:</strong>
+
+                    {% if user.created_at %}
+
+                        {{ user.created_at.strftime("%d-%m-%Y") }}
+
+                    {% else %}
+
+                        -
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</div>
+
+{% endblock %}

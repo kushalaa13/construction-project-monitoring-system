@@ -1,0 +1,342 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Material{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2 class="fw-bold">
+                <i class="bi bi-pencil-square me-2"></i>
+                Edit Material
+            </h2>
+
+            <p class="text-muted mb-0">
+                Update material information and stock levels.
+            </p>
+        </div>
+
+        <a href="{{ url_for('materials') }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Materials
+
+        </a>
+
+    </div>
+
+
+    <div class="row">
+
+        <!-- EDIT FORM -->
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-header bg-primary text-white">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-box-seam me-2"></i>
+                        Material Information
+
+                    </h5>
+
+                </div>
+
+
+                <div class="card-body p-4">
+
+                    <form method="POST"
+                          action="{{ url_for('edit_material', material_id=material.material_id) }}">
+
+                        <!-- MATERIAL NAME -->
+                        <div class="mb-3">
+
+                            <label for="material_name"
+                                   class="form-label fw-semibold">
+
+                                Material Name
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="material_name"
+                                name="material_name"
+                                value="{{ material.material_name }}"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- UNIT -->
+                        <div class="mb-3">
+
+                            <label for="unit"
+                                   class="form-label fw-semibold">
+
+                                Unit
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="unit"
+                                name="unit"
+                                required
+                            >
+
+                                <option value="">Select Unit</option>
+
+                                <option value="kg"
+                                    {% if material.unit == "kg" %}selected{% endif %}>
+                                    Kilogram (kg)
+                                </option>
+
+                                <option value="ton"
+                                    {% if material.unit == "ton" %}selected{% endif %}>
+                                    Ton
+                                </option>
+
+                                <option value="bags"
+                                    {% if material.unit == "bags" %}selected{% endif %}>
+                                    Bags
+                                </option>
+
+                                <option value="pieces"
+                                    {% if material.unit == "pieces" %}selected{% endif %}>
+                                    Pieces
+                                </option>
+
+                                <option value="cubic meter"
+                                    {% if material.unit == "cubic meter" %}selected{% endif %}>
+                                    Cubic Meter
+                                </option>
+
+                                <option value="litre"
+                                    {% if material.unit == "litre" %}selected{% endif %}>
+                                    Litre
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- CURRENT QUANTITY -->
+                        <div class="mb-3">
+
+                            <label for="current_quantity"
+                                   class="form-label fw-semibold">
+
+                                Current Quantity
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="current_quantity"
+                                name="current_quantity"
+                                value="{{ material.current_quantity }}"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- MINIMUM QUANTITY -->
+                        <div class="mb-4">
+
+                            <label for="minimum_quantity"
+                                   class="form-label fw-semibold">
+
+                                Minimum Quantity
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="minimum_quantity"
+                                name="minimum_quantity"
+                                value="{{ material.minimum_quantity }}"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                            <small class="text-muted">
+                                If current quantity falls below this value,
+                                the material will be shown as Low Stock.
+                            </small>
+
+                        </div>
+
+
+                        <!-- BUTTONS -->
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a
+                                href="{{ url_for('materials') }}"
+                                class="btn btn-outline-secondary"
+                            >
+
+                                <i class="bi bi-x-circle me-1"></i>
+                                Cancel
+
+                            </a>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                            >
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Changes
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- INFORMATION CARD -->
+        <div class="col-lg-4 mt-4 mt-lg-0">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+
+                        <i class="bi bi-info-circle-fill text-primary me-2"></i>
+                        Material Details
+
+                    </h5>
+
+
+                    <p class="text-muted">
+                        Update the material name, unit and stock quantities.
+                    </p>
+
+
+                    <hr>
+
+
+                    <p class="mb-2">
+
+                        <strong>Material ID:</strong>
+
+                        {{ material.material_id }}
+
+                    </p>
+
+
+                    <p class="mb-2">
+
+                        <strong>Current Stock:</strong>
+
+                        {{ material.current_quantity }}
+                        {{ material.unit }}
+
+                    </p>
+
+
+                    <p class="mb-0">
+
+                        <strong>Minimum Stock:</strong>
+
+                        {{ material.minimum_quantity }}
+                        {{ material.unit }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- STOCK STATUS CARD -->
+
+            <div class="card shadow-sm border-0 mt-3">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold mb-3">
+
+                        <i class="bi bi-bar-chart-fill me-2"></i>
+                        Stock Status
+
+                    </h6>
+
+
+                    {% if material.current_quantity <= material.minimum_quantity %}
+
+                        <div class="alert alert-danger mb-0">
+
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+
+                            <strong>Low Stock</strong>
+
+                            <br>
+
+                            <small>
+                                Current quantity is at or below the
+                                minimum stock level.
+                            </small>
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="alert alert-success mb-0">
+
+                            <i class="bi bi-check-circle-fill me-2"></i>
+
+                            <strong>Stock Available</strong>
+
+                            <br>
+
+                            <small>
+                                Current stock is above the minimum level.
+                            </small>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

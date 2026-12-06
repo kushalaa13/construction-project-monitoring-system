@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+
+        <a href="{{ url_for('attendance') }}" class="text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Attendance
+        </a>
+
+        <h2 class="fw-bold mt-3 mb-1">
+            <i class="bi bi-calendar-check-fill me-2"></i>
+            Mark Labour Attendance
+        </h2>
+
+        <p class="text-muted mb-0">
+            Record attendance and automatically calculate the worker's wage.
+        </p>
+
+    </div>
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-8 col-lg-9">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">
+                        Attendance Details
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    {% if workers %}
+
+                    <form method="POST">
+
+                        <div class="row g-4">
+
+                            <div class="col-12">
+
+                                <label class="form-label fw-semibold">
+                                    Worker <span class="text-danger">*</span>
+                                </label>
+
+                                <select
+                                    name="worker_id"
+                                    id="workerSelect"
+                                    class="form-select"
+                                    required
+                                >
+
+                                    <option value="">
+                                        Select worker
+                                    </option>
+
+                                    {% for worker in workers %}
+
+                                        <option
+                                            value="{{ worker.worker_id }}"
+                                            data-wage="{{ worker.daily_wage or 0 }}"
+                                        >
+                                            {{ worker.worker_name }}
+                                            — {{ worker.worker_role }}
+                                            {% if worker.project_name %}
+                                                — {{ worker.project_name }}
+                                            {% endif %}
+                                        </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+                                    Attendance Date <span class="text-danger">*</span>
+                                </label>
+
+                                <input
+                                    type="date"
+                                    name="attendance_date"
+                                    id="attendanceDate"
+                                    class="form-control"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <label class="form-label fw-semibold">
+                                    Attendance Status <span class="text-danger">*</span>
+                                </label>
+
+                                <select
+                                    name="attendance_status"
+                                    id="attendanceStatus"
+                                    class="form-select"
+                                    required
+                                >
+
+                                    <option value="">
+                                        Select status
+                                    </option>
+
+                                    <option value="PRESENT">
+                                        Present — Full Wage
+                                    </option>
+
+                                    <option value="HALF_DAY">
+                                        Half Day — 50% Wage
+                                    </option>
+
+                                    <option value="ABSENT">
+                                        Absent — ₹0
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <div class="card bg-light border-0">
+
+                                    <div class="card-body">
+
+                                        <div class="row align-items-center">
+
+                                            <div class="col-md-6">
+
+                                                <small class="text-muted">
+                                                    Estimated Wage
+                                                </small>
+
+                                                <h3
+                                                    id="wagePreview"
+                                                    class="fw-bold mb-0 mt-1"
+                                                >
+                                                    ₹0
+                                                </h3>
+
+                                            </div>
+
+                                            <div class="col-md-6">
+
+                                                <small class="text-muted">
+                                                    Calculation
+                                                </small>
+
+                                                <p
+                                                    id="wageExplanation"
+                                                    class="mb-0 mt-1"
+                                                >
+                                                    Select a worker and attendance status.
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <label class="form-label fw-semibold">
+                                    Remarks
+                                </label>
+
+                                <textarea
+                                    name="remarks"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Optional remarks about attendance..."
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a
+                                href="{{ url_for('attendance') }}"
+                                class="btn btn-light border"
+                            >
+                                Cancel
+                            </a>
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                            >
+                                <i class="bi bi-check-lg me-1"></i>
+                                Mark Attendance
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    {% else %}
+
+                    <div class="text-center py-5">
+
+                        <i class="bi bi-person-x fs-1 text-muted"></i>
+
+                        <h5 class="fw-bold mt-3">
+                            No Active Workers
+                        </h5>
+
+                        <p class="text-muted">
+                            Add an active worker before marking attendance.
+                        </p>
+
+                        <a
+                            href="{{ url_for('add_worker') }}"
+                            class="btn btn-primary"
+                        >
+                            <i class="bi bi-person-plus me-1"></i>
+                            Add Worker
+                        </a>
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function updateWagePreview() {
+
+    const workerSelect = document.getElementById("workerSelect");
+    const statusSelect = document.getElementById("attendanceStatus");
+    const preview = document.getElementById("wagePreview");
+    const explanation = document.getElementById("wageExplanation");
+
+    if (!workerSelect || !statusSelect || !preview || !explanation) {
+        return;
+    }
+
+    const selectedOption =
+        workerSelect.options[workerSelect.selectedIndex];
+
+    const dailyWage =
+        parseFloat(selectedOption.dataset.wage || "0");
+
+    const status = statusSelect.value;
+
+    let wage = 0;
+    let message = "Select a worker and attendance status.";
+
+    if (status === "PRESENT") {
+        wage = dailyWage;
+        message = "Present → 100% of daily wage.";
+    } else if (status === "HALF_DAY") {
+        wage = dailyWage * 0.5;
+        message = "Half Day → 50% of daily wage.";
+    } else if (status === "ABSENT") {
+        wage = 0;
+        message = "Absent → no wage recorded.";
+    }
+
+    preview.textContent =
+        "₹" + wage.toLocaleString("en-IN", {
+            maximumFractionDigits: 2
+        });
+
+    explanation.textContent = message;
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    const dateInput = document.getElementById("attendanceDate");
+
+    if (dateInput) {
+
+        const today =
+            new Date().toISOString().split("T")[0];
+
+        dateInput.value = today;
+    }
+
+    document.getElementById("workerSelect")
+        ?.addEventListener("change", updateWagePreview);
+
+    document.getElementById("attendanceStatus")
+        ?.addEventListener("change", updateWagePreview);
+
+    updateWagePreview();
+});
+</script>
+
+{% endblock %}

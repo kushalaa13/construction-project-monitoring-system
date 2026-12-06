@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Profile - Construction Project Monitoring System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            min-height: 100vh;
+            color: #1f2937;
+        }
+
+        /* TOP NAVBAR */
+        .navbar {
+            height: 70px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: 700;
+            color: #1f3c88;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            background: #1f3c88;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .back-btn:hover {
+            background: #162d68;
+        }
+
+        /* MAIN */
+        .container {
+            width: 90%;
+            max-width: 1050px;
+            margin: 45px auto;
+        }
+
+        .page-title {
+            margin-bottom: 25px;
+        }
+
+        .page-title h1 {
+            font-size: 30px;
+            color: #111827;
+            margin-bottom: 7px;
+        }
+
+        .page-title p {
+            color: #6b7280;
+            font-size: 15px;
+        }
+
+        /* PROFILE CARD */
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.07);
+            overflow: hidden;
+        }
+
+        .profile-header {
+            background: linear-gradient(135deg, #1f3c88, #3157b7);
+            padding: 35px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .profile-avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: white;
+            color: #1f3c88;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .profile-header h2 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .profile-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        /* CONTENT */
+        .profile-content {
+            padding: 35px;
+        }
+
+        .section-title {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #111827;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+        }
+
+        .detail-box {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 18px;
+            background: #fafbfc;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 7px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+            word-break: break-word;
+        }
+
+        /* FORM */
+        .edit-section {
+            margin-top: 35px;
+            padding-top: 30px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full {
+            grid-column: span 2;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: 0.2s;
+            background: white;
+        }
+
+        input:focus {
+            border-color: #3157b7;
+            box-shadow: 0 0 0 3px rgba(49, 87, 183, 0.10);
+        }
+
+        input[readonly] {
+            background: #f3f4f6;
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .save-btn {
+            margin-top: 25px;
+            padding: 13px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #1f3c88;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .save-btn:hover {
+            background: #162d68;
+        }
+
+        /* FLASH MESSAGES */
+        .flash-container {
+            margin-bottom: 20px;
+        }
+
+        .flash {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .flash.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .flash.danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .flash.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .flash.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* STATUS */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: capitalize;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 700px) {
+
+            .navbar {
+                padding: 0 18px;
+            }
+
+            .brand {
+                font-size: 16px;
+            }
+
+            .container {
+                width: 94%;
+                margin: 25px auto;
+            }
+
+            .profile-header {
+                padding: 25px;
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .profile-content {
+                padding: 25px;
+            }
+
+            .details-grid,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+
+        <div class="brand">
+            Construction Project Monitoring System
+        </div>
+
+        <div class="nav-right">
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                ← Dashboard
+            </a>
+        </div>
+
+    </div>
+
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <div class="page-title">
+            <h1>My Profile</h1>
+            <p>View and update your personal information.</p>
+        </div>
+
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+            {% endif %}
+        {% endwith %}
+
+
+        {% if user %}
+
+        <div class="profile-card">
+
+            <!-- PROFILE HEADER -->
+            <div class="profile-header">
+
+                <div class="profile-avatar">
+                    {{ user.full_name[0]|upper if user.full_name else 'U' }}
+                </div>
+
+                <div>
+                    <h2>
+                        {{ user.full_name or 'User' }}
+                    </h2>
+
+                    <p>
+                        {{ user.role or 'User' }}
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- PROFILE CONTENT -->
+            <div class="profile-content">
+
+                <div class="section-title">
+                    Account Information
+                </div>
+
+                <div class="details-grid">
+
+                    <!-- USER ID -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            User ID
+                        </div>
+
+                        <div class="detail-value">
+                            {{ user.user_id }}
+                        </div>
+                    </div>
+
+
+                    <!-- EMAIL -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            Email
+                        </div>
+
+                        <div class="detail-value">
+                            {{ user.email or 'Not provided' }}
+                        </div>
+                    </div>
+
+
+                    <!-- ROLE -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            Role
+                        </div>
+
+                        <div class="detail-value">
+                            {{ user.role or 'Not assigned' }}
+                        </div>
+                    </div>
+
+
+                    <!-- STATUS -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            Account Status
+                        </div>
+
+                        <div class="detail-value">
+
+                            {% if user.status %}
+                                <span class="status-badge">
+                                    {{ user.status }}
+                                </span>
+                            {% else %}
+                                Not available
+                            {% endif %}
+
+                        </div>
+                    </div>
+
+
+                    <!-- PHONE -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            Phone
+                        </div>
+
+                        <div class="detail-value">
+                            {{ user.phone or 'Not provided' }}
+                        </div>
+                    </div>
+
+
+                    <!-- CREATED DATE -->
+                    <div class="detail-box">
+                        <div class="detail-label">
+                            Account Created
+                        </div>
+
+                        <div class="detail-value">
+                            {{ user.created_at or 'Not available' }}
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- EDIT PROFILE -->
+                <div class="edit-section">
+
+                    <div class="section-title">
+                        Update Profile
+                    </div>
+
+                    <form method="POST"
+                          action="{{ url_for('profile') }}">
+
+                        <div class="form-grid">
+
+                            <!-- FULL NAME -->
+                            <div class="form-group">
+                                <label for="full_name">
+                                    Full Name
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="full_name"
+                                    name="full_name"
+                                    value="{{ user.full_name or '' }}"
+                                    placeholder="Enter your full name"
+                                    required
+                                >
+                            </div>
+
+
+                            <!-- PHONE -->
+                            <div class="form-group">
+                                <label for="phone">
+                                    Phone Number
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="phone"
+                                    name="phone"
+                                    value="{{ user.phone or '' }}"
+                                    placeholder="Enter your phone number"
+                                >
+                            </div>
+
+
+                            <!-- EMAIL -->
+                            <div class="form-group">
+                                <label for="email">
+                                    Email
+                                </label>
+
+                                <input
+                                    type="email"
+                                    id="email"
+                                    value="{{ user.email or '' }}"
+                                    readonly
+                                >
+                            </div>
+
+
+                            <!-- ROLE -->
+                            <div class="form-group">
+                                <label for="role">
+                                    Role
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="role"
+                                    value="{{ user.role or '' }}"
+                                    readonly
+                                >
+                            </div>
+
+                        </div>
+
+
+                        <button type="submit" class="save-btn">
+                            Save Changes
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div class="profile-card">
+            <div class="profile-content">
+
+                <h2>
+                    Profile information not found
+                </h2>
+
+                <p style="margin-top:10px;color:#6b7280;">
+                    We could not load your account information.
+                    Please log in again.
+                </p>
+
+            </div>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="mb-4">
+        <a href="{{ url_for('budget_heads') }}" class="text-decoration-none">← Back to Budget Heads</a>
+        <h2 class="fw-bold mt-3 mb-1">Add Budget Head</h2>
+        <p class="text-muted">Create a project-wise allocation for a specific expense category.</p>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="max-width:760px;">
+        <div class="card-body p-4">
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Project</label>
+                    <select name="project_id" class="form-select" required>
+                        <option value="">Select project</option>
+                        {% for project in projects %}
+                        <option value="{{ project.project_id }}">{{ project.project_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Budget Head</label>
+                    <select name="head_name" class="form-select" required>
+                        <option value="">Select budget head</option>
+                        <option value="MATERIAL">Material</option>
+                        <option value="LABOUR">Labour</option>
+                        <option value="TRANSPORTATION">Transportation</option>
+                        <option value="EQUIPMENT">Equipment</option>
+                        <option value="ELECTRICITY">Electricity</option>
+                        <option value="WATER">Water</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Allocated Amount (₹)</label>
+                    <input type="number" name="allocated_amount" class="form-control" min="0" step="0.01" placeholder="Enter allocated amount" required>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('budget_heads') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Budget Head
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
