@@ -1089,35 +1089,33 @@ def dashboard():
             expense_values = []
 
         # Project-wise progress for the Project Manager dashboard.
-        project_progress_labels = []
+        # Use milestone completion as the single source of truth so
+        # the dashboard matches the Projects page, project details,
+        # reports and progress API.
+        project_progress_labels = [
+            project["project_name"]
+            for project in projects_list
+        ]
+
         project_progress_values = []
 
         for project in projects_list:
             cursor.execute(
                 """
-                SELECT AVG(completion_percentage) AS progress
-                FROM daily_progress
+                SELECT
+                    COALESCE(AVG(completion_percentage), 0) AS progress
+                FROM milestones
                 WHERE project_id = %s
                 """,
                 (project["project_id"],)
             )
+
             progress_row = cursor.fetchone()
-            progress_value = progress_row["progress"] if progress_row else None
+            progress_value = progress_row["progress"] if progress_row else 0
 
-            if progress_value is None:
-                cursor.execute(
-                    """
-                    SELECT AVG(completion_percentage) AS progress
-                    FROM milestones
-                    WHERE project_id = %s
-                    """,
-                    (project["project_id"],)
-                )
-                progress_row = cursor.fetchone()
-                progress_value = progress_row["progress"] if progress_row else 0
-
-            project_progress_labels.append(project["project_name"])
-            project_progress_values.append(round(float(progress_value or 0), 1))
+            project_progress_values.append(
+                round(float(progress_value or 0), 1)
+            )
 
         cursor.close()
         connection.close()
@@ -1216,32 +1214,27 @@ def dashboard():
         )
         total_labour = cursor.fetchone()["total_labour"]
 
-        # Calculate a progress percentage for every visible project.
+        # Calculate project progress from milestones so the Site
+        # Engineer dashboard uses the same project progress definition
+        # as the Projects page and the rest of the application.
         for project in assigned_projects:
             cursor.execute(
                 """
-                SELECT AVG(completion_percentage) AS progress
-                FROM daily_progress
+                SELECT
+                    COALESCE(AVG(completion_percentage), 0) AS progress
+                FROM milestones
                 WHERE project_id = %s
                 """,
                 (project["project_id"],)
             )
+
             progress_row = cursor.fetchone()
-            project_progress = progress_row["progress"] if progress_row else None
+            project_progress = progress_row["progress"] if progress_row else 0
 
-            if project_progress is None:
-                cursor.execute(
-                    """
-                    SELECT AVG(completion_percentage) AS progress
-                    FROM milestones
-                    WHERE project_id = %s
-                    """,
-                    (project["project_id"],)
-                )
-                progress_row = cursor.fetchone()
-                project_progress = progress_row["progress"] if progress_row else 0
-
-            project["progress"] = round(float(project_progress or 0), 1)
+            project["progress"] = round(
+                float(project_progress or 0),
+                1
+            )
 
         cursor.execute(
             """
