@@ -15,30 +15,9 @@ from werkzeug.security import (
     check_password_hash
 )
 
+import config
 import os
 import uuid
-
-# config.py is kept out of GitHub because it may contain local secrets.
-# Railway provides the database values through environment variables.
-try:
-    import config
-except ImportError:
-    class config:
-        SECRET_KEY = os.getenv(
-            "SECRET_KEY",
-            "sri-sai-builders-production-key"
-        )
-        UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
-        MAX_CONTENT_LENGTH = int(
-            os.getenv("MAX_CONTENT_LENGTH", str(16 * 1024 * 1024))
-        )
-        MYSQL_HOST = os.getenv("MYSQLHOST", "localhost")
-        MYSQL_USER = os.getenv("MYSQLUSER", "root")
-        MYSQL_PASSWORD = os.getenv("MYSQLPASSWORD", "")
-        MYSQL_DATABASE = os.getenv(
-            "MYSQLDATABASE",
-            "construction_monitoring"
-        )
 
 try:
     from utils.notifications import generate_all_notifications
@@ -365,16 +344,7 @@ def dashboard():
         )
 
         total_users = cursor.fetchone()["total_users"]
-        
-        cursor.execute(
-            """
-            SELECT COUNT(*) AS total_milestones
-            FROM milestones
-            """
-        )
 
-        total_milestones = cursor.fetchone()["total_milestones"]
-        
         cursor.execute(
             """
             SELECT COUNT(*) AS active_projects
@@ -650,7 +620,6 @@ def dashboard():
             "dashboard/admin.html",
             total_projects=total_projects,
             total_users=total_users,
-            total_milestones=total_milestones,
             active_projects=active_projects,
             notification_count=notification_count,
             recent_notifications=recent_notifications,
@@ -1000,27 +969,73 @@ def dashboard():
 
         engineer_id = session["user_id"]
 
+        # The Site Engineer can monitor all projects currently
+        # available in the Projects section. Progress is calculated
+        # consistently from daily progress first, then milestones.
         cursor.execute(
             """
-            SELECT DISTINCT
+            SELECT
                 p.project_id,
                 p.project_name,
                 p.location,
                 p.status,
                 p.start_date,
                 p.end_date,
-                p.budget
+                p.budget,
+                COALESCE(
+                    (
+                        SELECT AVG(dp.completion_percentage)
+                        FROM daily_progress dp
+                        WHERE dp.project_id = p.project_id
+                    ),
+                    (
+                        SELECT AVG(m.completion_percentage)
+                        FROM milestones m
+                        WHERE m.project_id = p.project_id
+                    ),
+                    0
+                ) AS progress
             FROM projects p
-            INNER JOIN daily_progress dp
-                ON p.project_id = dp.project_id
-            WHERE dp.engineer_id = %s
-            ORDER BY p.project_name
-            """,
-            (engineer_id,)
+            ORDER BY p.project_id DESC
+            """
         )
 
         assigned_projects = cursor.fetchall()
 
+        # Total progress records created by this engineer.
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_progress
+            FROM daily_progress
+            WHERE engineer_id = %s
+            """,
+            (engineer_id,)
+        )
+
+        total_progress = cursor.fetchone()["total_progress"] or 0
+
+        # Total materials available to site operations.
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_materials
+            FROM materials
+            """
+        )
+
+        total_materials = cursor.fetchone()["total_materials"] or 0
+
+        # Total active labour/workers available to the projects.
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_labour
+            FROM workers
+            WHERE status = 'ACTIVE'
+            """
+        )
+
+        total_labour = cursor.fetchone()["total_labour"] or 0
+
+        # Recent progress entered by the logged-in engineer.
         cursor.execute(
             """
             SELECT
@@ -1037,7 +1052,7 @@ def dashboard():
             LEFT JOIN milestones m
                 ON dp.milestone_id = m.milestone_id
             WHERE dp.engineer_id = %s
-            ORDER BY dp.progress_date DESC
+            ORDER BY dp.progress_date DESC, dp.progress_id DESC
             LIMIT 5
             """,
             (engineer_id,)
@@ -1045,6 +1060,8 @@ def dashboard():
 
         recent_progress = cursor.fetchall()
 
+        # Low-stock materials are kept available for the dashboard
+        # and future site-operation widgets.
         cursor.execute(
             """
             SELECT
@@ -1079,7 +1096,7 @@ def dashboard():
 
             notification_count = cursor.fetchone()[
                 "notification_count"
-            ]
+            ] or 0
 
             cursor.execute(
                 """
@@ -1108,11 +1125,18 @@ def dashboard():
             notification_count = 0
             recent_notifications = []
 
+        total_projects = len(assigned_projects)
+
         cursor.close()
         connection.close()
 
         return render_template(
             "dashboard/engineer.html",
+            total_projects=total_projects,
+            total_progress=total_progress,
+            total_materials=total_materials,
+            total_labour=total_labour,
+            projects=assigned_projects,
             assigned_projects=assigned_projects,
             recent_progress=recent_progress,
             low_stock_materials=low_stock_materials,
@@ -1923,7 +1947,20 @@ def projects():
         """
         SELECT
             p.*,
-            c.full_name AS client_name
+            c.full_name AS client_name,
+            COALESCE(
+                (
+                    SELECT AVG(dp.completion_percentage)
+                    FROM daily_progress dp
+                    WHERE dp.project_id = p.project_id
+                ),
+                (
+                    SELECT AVG(m.completion_percentage)
+                    FROM milestones m
+                    WHERE m.project_id = p.project_id
+                ),
+                0
+            ) AS progress
         FROM projects p
         LEFT JOIN users c
             ON p.client_id = c.user_id
