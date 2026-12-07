@@ -853,7 +853,9 @@ Project Manager Dashboard | Sri Sai Builders
 
                     {% for project in projects[:5] %}
 
-                        {% set progress = project.progress|default(0)|int %}
+                        {# Use the progress values calculated in app.py #}
+
+                        {% set progress = project_progress_values[loop.index0]|default(0)|float %}
 
                         {% if progress < 0 %}
                             {% set progress = 0 %}
@@ -873,7 +875,7 @@ Project Manager Dashboard | Sri Sai Builders
                                 </span>
 
                                 <span class="progress-percent">
-                                    {{ progress }}%
+                                    {{ progress|round(0)|int }}%
                                 </span>
 
                             </div>
