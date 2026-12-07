@@ -1088,6 +1088,37 @@ def dashboard():
             expense_labels = []
             expense_values = []
 
+        # Project-wise progress for the Project Manager dashboard.
+        project_progress_labels = []
+        project_progress_values = []
+
+        for project in projects_list:
+            cursor.execute(
+                """
+                SELECT AVG(completion_percentage) AS progress
+                FROM daily_progress
+                WHERE project_id = %s
+                """,
+                (project["project_id"],)
+            )
+            progress_row = cursor.fetchone()
+            progress_value = progress_row["progress"] if progress_row else None
+
+            if progress_value is None:
+                cursor.execute(
+                    """
+                    SELECT AVG(completion_percentage) AS progress
+                    FROM milestones
+                    WHERE project_id = %s
+                    """,
+                    (project["project_id"],)
+                )
+                progress_row = cursor.fetchone()
+                progress_value = progress_row["progress"] if progress_row else 0
+
+            project_progress_labels.append(project["project_name"])
+            project_progress_values.append(round(float(progress_value or 0), 1))
+
         cursor.close()
         connection.close()
 
