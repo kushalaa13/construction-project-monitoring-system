@@ -15,9 +15,20 @@ from werkzeug.security import (
     check_password_hash
 )
 
-import config
 import os
 import uuid
+
+try:
+    import config
+except ImportError:
+    class config:
+        SECRET_KEY = os.getenv("SECRET_KEY", "sri-sai-builders-production-key")
+        UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "uploads")
+        MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", str(16 * 1024 * 1024)))
+        MYSQL_HOST = os.getenv("MYSQLHOST", "localhost")
+        MYSQL_USER = os.getenv("MYSQLUSER", "root")
+        MYSQL_PASSWORD = os.getenv("MYSQLPASSWORD", "")
+        MYSQL_DATABASE = os.getenv("MYSQLDATABASE", "construction_monitoring")
 import re
 from datetime import datetime
 
@@ -124,10 +135,12 @@ def get_progress_photo_directory(progress_id, create=False):
 
 def get_db_connection():
     return mysql.connector.connect(
-        host=config.MYSQL_HOST,
-        user=config.MYSQL_USER,
-        password=config.MYSQL_PASSWORD,
-        database=config.MYSQL_DATABASE
+        host=os.getenv("MYSQLHOST", config.MYSQL_HOST),
+        port=int(os.getenv("MYSQLPORT", "3306")),
+        user=os.getenv("MYSQLUSER", config.MYSQL_USER),
+        password=os.getenv("MYSQLPASSWORD", config.MYSQL_PASSWORD),
+        database=os.getenv("MYSQLDATABASE", config.MYSQL_DATABASE),
+        connection_timeout=10
     )
 
 
