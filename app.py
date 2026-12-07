@@ -1156,6 +1156,62 @@ def dashboard():
 
         assigned_projects = cursor.fetchall()
 
+        # Dashboard summary values
+        total_projects = len(assigned_projects)
+
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_progress
+            FROM daily_progress
+            WHERE engineer_id = %s
+            """,
+            (engineer_id,)
+        )
+        total_progress = cursor.fetchone()["total_progress"]
+
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_materials
+            FROM materials
+            """
+        )
+        total_materials = cursor.fetchone()["total_materials"]
+
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_labour
+            FROM labour_attendance
+            """
+        )
+        total_labour = cursor.fetchone()["total_labour"]
+
+        # Calculate a progress percentage for every visible project.
+        for project in assigned_projects:
+            cursor.execute(
+                """
+                SELECT AVG(completion_percentage) AS progress
+                FROM daily_progress
+                WHERE project_id = %s
+                """,
+                (project["project_id"],)
+            )
+            progress_row = cursor.fetchone()
+            project_progress = progress_row["progress"] if progress_row else None
+
+            if project_progress is None:
+                cursor.execute(
+                    """
+                    SELECT AVG(completion_percentage) AS progress
+                    FROM milestones
+                    WHERE project_id = %s
+                    """,
+                    (project["project_id"],)
+                )
+                progress_row = cursor.fetchone()
+                project_progress = progress_row["progress"] if progress_row else 0
+
+            project["progress"] = round(float(project_progress or 0), 1)
+
         cursor.execute(
             """
             SELECT
@@ -1249,6 +1305,11 @@ def dashboard():
         return render_template(
             "dashboard/engineer.html",
             assigned_projects=assigned_projects,
+            projects=assigned_projects,
+            total_projects=total_projects,
+            total_progress=total_progress,
+            total_materials=total_materials,
+            total_labour=total_labour,
             recent_progress=recent_progress,
             low_stock_materials=low_stock_materials,
             notification_count=notification_count,
