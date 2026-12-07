@@ -365,7 +365,16 @@ def dashboard():
         )
 
         total_users = cursor.fetchone()["total_users"]
+        
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS total_milestones
+            FROM milestones
+            """
+        )
 
+        total_milestones = cursor.fetchone()["total_milestones"]
+        
         cursor.execute(
             """
             SELECT COUNT(*) AS active_projects
@@ -641,6 +650,7 @@ def dashboard():
             "dashboard/admin.html",
             total_projects=total_projects,
             total_users=total_users,
+            total_milestones=total_milestones,
             active_projects=active_projects,
             notification_count=notification_count,
             recent_notifications=recent_notifications,
