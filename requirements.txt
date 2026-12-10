@@ -1,4 +1,6 @@
 Flask
-mysql-connector-python
 Werkzeug
+mysql-connector-python
 gunicorn
+reportlab
+openpyxl
